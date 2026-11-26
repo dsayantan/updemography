@@ -75,10 +75,10 @@ table.big tfoot td{font-weight:650;background:var(--surface-2);position:sticky;b
   <h1>Booth-wise Voting Trends</h1>
   <span class="sub">Assembly 2022 and Lok Sabha 2024 polling-station results with booth demographics</span>
   <span class="sp"></span>
-  <a href="index.html">Booth atlas</a> <a href="sir.html">SIR 2026</a>
   <button id="theme" title="Toggle light/dark">◐</button>
 </header>
 <div class="wrap">
+  <nav id="bands" class="row"></nav>
   <p class="about en-only"><b>What this page shows:</b> the official booth-by-booth results (Form 20) of the 2022 assembly and 2024 Lok Sabha elections, joined with each booth's voter profile from the electoral roll. For every constituency you get the full polling-station table, how each party's vote rises or falls with the share of Muslims, caste groups, women and young voters, estimated support among Muslim and other voters, and a short note. Where no Form 20 is available, the page says why.</p>
   <p class="about hi-only"><b>यह पेज क्या दिखाता है:</b> 2022 विधानसभा और 2024 लोकसभा चुनावों के आधिकारिक बूथवार परिणाम (फ़ॉर्म 20), मतदाता सूची से हर बूथ की मतदाता प्रोफ़ाइल के साथ। हर क्षेत्र के लिए पूरी मतदान-केंद्र तालिका, मुस्लिम, जाति समूहों, महिलाओं और युवा मतदाताओं के हिस्से के साथ हर पार्टी का वोट कैसे बढ़ता-घटता है, मुस्लिम और अन्य मतदाताओं में अनुमानित समर्थन, और एक संक्षिप्त टिप्पणी। जहाँ फ़ॉर्म 20 उपलब्ध नहीं है, वहाँ कारण बताया गया है।</p>
   <div class="mapgrid">
@@ -133,6 +133,7 @@ table.big tfoot td{font-weight:650;background:var(--surface-2);position:sticky;b
   </p>
 </div>
 <script src="common.js"></script>
+<script src="bands.js"></script>
 <script src="data/map.js"></script>
 <script src="data/f20index.js"></script>
 <script>
@@ -205,7 +206,7 @@ document.getElementById("search").addEventListener("change", e => { const n = pa
 function select(n) {
   if (sel) paths[sel].classList.remove("sel");
   sel = n; paths[n].classList.add("sel"); g.appendChild(paths[n]); g.appendChild(dp);
-  history.replaceState(null, "", "#ac=" + n);
+  history.replaceState(null, "", "#ac=" + n); bandsAC(n);
   document.getElementById("side").innerHTML = `<div class="card empty">Loading ${n} · ${esc(byN[n].name)}…</div>`;
   const s = document.createElement("script"); s.src = `data/f20/${n}.js`;
   s.onload = () => { cur = window.F20; s.remove(); if (cur.ac !== n) return;
@@ -349,6 +350,7 @@ function csv() {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + s], { type: "text/csv" }));
   a.download = `form20_${cur.ac}_${cur.name.replace(/\W+/g, "_")}_${year}.csv`; a.click();
 }
+bands(document.getElementById("bands"), "f20");
 themeToggle(document.getElementById("theme"));
 addEventListener("themechange", () => { if (cur) { side(); detail(); } });
 paint();

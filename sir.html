@@ -62,10 +62,10 @@ table.big td.neg{color:var(--s8)}
   <h1>SIR 2026 · draft vs final roll</h1>
   <span class="sub">Uttar Pradesh · draft 6 Jan 2026 → final 10 Apr 2026 · 403 assembly constituencies</span>
   <span class="sp"></span>
-  <a href="index.html">← Booth atlas map</a> <a href="form20.html">Booth-wise Voting Trends</a>
   <button id="theme" title="Toggle light/dark">◐</button>
 </header>
 <div class="wrap">
+  <nav id="bands" class="row"></nav>
   <p class="about en-only"><b>What this page shows:</b> how the 2026 Special Intensive Revision (SIR) changed Uttar Pradesh's voter list between the draft roll (6 January 2026) and the final roll (10 April 2026). For the state and for each of the 403 constituencies it counts the names added and deleted, splits them by sex, age and estimated religion, and lists deletions by the reason code printed on the roll. Use the map, the side panel and the sortable table below.</p>
   <p class="about hi-only"><b>यह पेज क्या दिखाता है:</b> 2026 के विशेष गहन पुनरीक्षण (एसआईआर) ने प्रारूप सूची (6 जनवरी 2026) और अंतिम सूची (10 अप्रैल 2026) के बीच उत्तर प्रदेश की मतदाता सूची को कैसे बदला। राज्य और सभी 403 क्षेत्रों के लिए यह जोड़े और हटाए गए नामों की गिनती करता है, उन्हें लिंग, आयु और अनुमानित धर्म के अनुसार बाँटता है, और हटाए गए नामों को सूची पर छपे कारण कोड के अनुसार दिखाता है। नीचे नक्शा, साइड पैनल और क्रमबद्ध तालिका देखें।</p>
   <div class="tiles" id="tiles"></div>
@@ -129,6 +129,7 @@ table.big td.neg{color:var(--s8)}
   </p>
 </div>
 <script src="common.js"></script>
+<script src="bands.js"></script>
 <script src="data/map.js"></script>
 <script src="data/sir.js"></script>
 <script>
@@ -232,7 +233,7 @@ svg.addEventListener("click", e => { const p = e.target.closest("path.ac"); if (
 function select(n, scroll) {
   if (sel) paths[sel].classList.remove("sel");
   sel = n; paths[n].classList.add("sel"); g.appendChild(paths[n]); g.appendChild(dp);
-  history.replaceState(null, "", "#ac=" + n);
+  history.replaceState(null, "", "#ac=" + n); bandsAC(n);
   const a = byN[n], d = D[n];
   document.getElementById("side").innerHTML = `
     <div class="card"><p class="acname">${n} · ${esc(a.name)}</p>
@@ -311,6 +312,7 @@ document.getElementById("csv").onclick = () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
   a.download = "up_sir2026_draft_vs_final.csv"; a.click();
 };
+bands(document.getElementById("bands"), "sir");
 themeToggle(document.getElementById("theme"));
 addEventListener("themechange", () => sel && select(sel));
 statewide(); paint(); renderTable();

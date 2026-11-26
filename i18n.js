@@ -110,7 +110,7 @@ const DICT = {
   "2022 stations placed on the 2024 roll parts by position along the cumulative electorate (approximate)": "2022 के केंद्रों को संचयी मतदाता क्रम के आधार पर 2024 सूची भागों पर रखा गया (अनुमानित)",
   // banner + intro
   "About this constituency": "इस निर्वाचन क्षेत्र के बारे में",
-  "Open →": "खोलें →", "official result": "आधिकारिक परिणाम", "draft → final": "प्रारूप → अंतिम", "Who was added, who was deleted": "किसे जोड़ा गया, किसे हटाया गया", "Form 20": "फ़ॉर्म 20",
+  "Open →": "खोलें →", "You are here": "आप यहाँ हैं", "Booth Atlas": "बूथ एटलस", "Demography · 2027 roll": "जनसांख्यिकी · 2027 सूची", "official result": "आधिकारिक परिणाम", "draft → final": "प्रारूप → अंतिम", "Who was added, who was deleted": "किसे जोड़ा गया, किसे हटाया गया", "Form 20": "फ़ॉर्म 20",
 };
 // patterns: [regex, replacement(match...)]; tr() is applied to captured labels where useful
 const PAT = [
