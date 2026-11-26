@@ -40,9 +40,9 @@ button:hover{background:var(--surface-2)}
 .card h3{margin:0 0 10px;font-size:13.5px;font-weight:650}
 .card h3 small{font-weight:400;color:var(--text-muted)}
 .muted{color:var(--text-muted)} .sec{color:var(--text-secondary)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .tile{background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.tile b{display:block;font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.tile b{display:block;font-size:clamp(18px,1.7vw,22px);font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile span{font-size:12px;color:var(--text-secondary)}
 /* horizontal bar chart */
 .hb{display:grid;grid-template-columns:minmax(90px,max-content) 1fr 52px;gap:4px 8px;align-items:center;font-size:12.5px}

@@ -31,7 +31,9 @@ svg#map path.dist{fill:none;stroke:var(--text-secondary);stroke-width:1.1;pointe
 .open{display:block;text-align:center;padding:9px;border-radius:8px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600}
 .open:hover{filter:brightness(1.08)}
 #search{width:190px}
-@media (max-width:1000px){ main{grid-template-columns:1fr;height:auto} #mapwrap{height:70vh} }
+@media (max-width:1000px){ main{grid-template-columns:1fr;height:auto} #mapwrap{height:auto} svg#map{flex:none;height:auto;aspect-ratio:var(--ar,1.4)} #key{position:static;margin:0 12px 12px;max-width:none} }
+@media (max-width:600px){ #search{flex:1 1 100%;order:9} main{padding:12px} }
+@media (max-width:1000px){ #zoom{position:static;flex-direction:row;margin:0 12px 12px} }
 </style>
 </head>
 <body>
@@ -83,6 +85,7 @@ const svg = document.getElementById("map"), NS = "http://www.w3.org/2000/svg";
 let view = [0, 0, M.w, M.h], sel = null;
 const setVB = () => svg.setAttribute("viewBox", view.join(" "));
 setVB();
+svg.style.setProperty("--ar", M.w / M.h);
 const g = document.createElementNS(NS, "g"); svg.appendChild(g);
 const paths = {};
 M.acs.forEach(a => {

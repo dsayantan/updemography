@@ -10,6 +10,7 @@
 .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ctl label{font-size:12px;color:var(--text-secondary)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.grid2 .card{min-width:0}
 .mapgrid{display:grid;grid-template-columns:1fr 400px;gap:14px;height:660px}
 #mapwrap{position:relative;background:var(--surface-1);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
 #mapwrap .ctl{padding:10px 12px;border-bottom:1px solid var(--line)}
@@ -33,6 +34,8 @@ table.cmp{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-nume
 table.cmp th,table.cmp td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line)}
 table.cmp th:first-child,table.cmp td:first-child{text-align:left}
 table.cmp th{font-weight:600;color:var(--text-secondary)}
+.tscroll{overflow-x:auto;max-width:100%}
+table.cmp td:not(.sw){white-space:nowrap}
 table.cmp td.sw i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 table.cmp tr.sub td{color:var(--text-muted);font-size:11.5px}
 #tblwrap{overflow:auto;max-height:80vh;border:1px solid var(--line);border-radius:10px;background:var(--surface-1)}
@@ -45,7 +48,8 @@ table.big td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line
 table.big tr:hover td{background:var(--surface-2)}
 table.big tr.sel td{background:var(--surface-2);font-weight:600}
 table.big td.neg{color:var(--s8)}
-@media (max-width:1000px){ .mapgrid{grid-template-columns:1fr;height:auto} #mapwrap{height:65vh} }
+@media (max-width:1000px){ .mapgrid{grid-template-columns:1fr;height:auto} #mapwrap{height:auto} svg#map{flex:none;height:auto;aspect-ratio:var(--ar,1.4)} #key{position:static;margin:0 12px 12px;max-width:none} #side{overflow:visible} }
+@media (max-width:600px){ .wrap{padding:12px} .grid2{grid-template-columns:1fr} table.cmp{font-size:11.5px} table.cmp th,table.cmp td{padding:4px 3px} #q{width:100%!important} }
 </style>
 </head>
 <body>
@@ -146,15 +150,16 @@ const D = {};
   D.state = derive(st); }
 
 const sgn = x => (x > 0 ? "+" : x < 0 ? "−" : "") + fmt(Math.abs(x));
+const compact = n => n >= 1e7 ? (n / 1e7).toFixed(2) + " cr" : n >= 1e5 ? (n / 1e5).toFixed(1) + " L" : fmt(n);
 const pp = x => x == null || !isFinite(x) ? "–" : p1(x);
 const pts = x => x == null || !isFinite(x) ? "–" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2) + " pts";
 
 // ---------- shared blocks (statewide and side panel)
 function mixTable(el, d, rows, share, count) {
-  el.innerHTML = `<table class="cmp"><tr><th></th>${LISTS.map(l => `<th>${l[1]}</th>`).join("")}</tr>
+  el.innerHTML = `<div class="tscroll"><table class="cmp"><tr><th></th>${LISTS.map(l => `<th>${l[1]}</th>`).join("")}</tr>
     ${rows.map(([k, l, c]) => `<tr><td class="sw"><i style="background:var(${c})"></i>${l}</td>${LISTS.map(([x]) =>
       `<td data-tip="<b>${l} · ${x === "add" ? "added" : x === "del" ? "deleted" : x}</b>${fmt(count(d[x], k))} voters">${pp(share(d[x], k))}</td>`).join("")}</tr>`).join("")}
-    <tr class="sub"><td>Voters</td>${LISTS.map(([x]) => `<td>${fmt(d[x].n)}</td>`).join("")}</tr></table>`;
+    <tr class="sub"><td>Voters</td>${LISTS.map(([x]) => `<td data-tip="${fmt(d[x].n)} voters">${compact(d[x].n)}</td>`).join("")}</tr></table></div>`;
 }
 const gCount = (o, i) => o.g[i], rCount = (o, k) => relTot(o.gr)[k];
 const aShare = (o, i) => pct(o.a[i], o.a.slice(0, 4).reduce((x, y) => x + y, 0));
@@ -179,6 +184,7 @@ function statewide() {
 // ---------- map
 const svg = document.getElementById("map"), NS = "http://www.w3.org/2000/svg";
 svg.setAttribute("viewBox", `0 0 ${M.w} ${M.h}`);
+svg.style.setProperty("--ar", M.w / M.h);
 const g = document.createElementNS(NS, "g"); svg.appendChild(g);
 const paths = {};
 M.acs.forEach(a => { const p = document.createElementNS(NS, "path"); p.setAttribute("d", a.d); p.setAttribute("class", "ac"); p.dataset.n = a.n; g.appendChild(p); paths[a.n] = p; });
