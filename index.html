@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UP Booth Atlas</title>
+<link rel="stylesheet" href="common.css">
+<style>
+main{display:grid;grid-template-columns:1fr 380px;gap:14px;padding:14px 16px;height:calc(100vh - 54px)}
+#mapwrap{position:relative;background:var(--surface-1);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ctl label{font-size:12px;color:var(--text-secondary)}
+svg#map{flex:1;width:100%;height:100%;display:block;touch-action:none}
+svg#map path.ac{stroke:var(--surface-1);stroke-width:.6;cursor:pointer;vector-effect:non-scaling-stroke}
+svg#map path.ac:hover{stroke:var(--text-primary);stroke-width:1.6}
+svg#map path.ac.sel{stroke:var(--text-primary);stroke-width:2.4}
+svg#map path.ac.dim{opacity:.25}
+svg#map path.dist{fill:none;stroke:var(--text-secondary);stroke-width:1.1;pointer-events:none;vector-effect:non-scaling-stroke;opacity:.7}
+#key{position:absolute;left:12px;bottom:12px;background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;max-width:calc(100% - 24px)}
+#key .ramp{display:flex;gap:2px;margin:5px 0 3px}
+#key .ramp i{width:34px;height:10px;display:block}
+#key .ends{display:flex;justify-content:space-between;color:var(--text-secondary);font-variant-numeric:tabular-nums;gap:2px}
+#key .ends span{width:34px;text-align:center;font-size:10.5px}
+#zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:4px}
+#zoom button{width:32px;height:32px;padding:0;font-size:16px}
+#side{overflow:auto;display:flex;flex-direction:column;gap:12px}
+#side .empty{padding:30px 10px;text-align:center;color:var(--text-muted)}
+.acname{font-size:20px;font-weight:650;margin:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;margin-top:8px}
+.kv span:nth-child(odd){color:var(--text-secondary)}
+.open{display:block;text-align:center;padding:9px;border-radius:8px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600}
+.open:hover{filter:brightness(1.08)}
+#search{width:190px}
+@media (max-width:1000px){ main{grid-template-columns:1fr;height:auto} #mapwrap{height:70vh} }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Uttar Pradesh booth atlas</h1>
+  <span class="sub">SSR draft roll 2027 · 403 assembly constituencies · 1.74 lakh booths</span>
+  <span class="sp"></span>
+  <input id="search" list="aclist" placeholder="Find constituency…">
+  <datalist id="aclist"></datalist>
+  <button id="theme" title="Toggle light/dark">◐</button>
+</header>
+<main>
+  <section id="mapwrap">
+    <div class="ctl">
+      <label for="mode">Shade by</label>
+      <select id="mode">
+        <optgroup label="Religion (estimated)">
+          <option value="r:M">Muslim %</option><option value="r:H">Hindu %</option><option value="r:S">Sikh %</option>
+        </optgroup>
+        <optgroup label="Caste category (estimated)">
+          <option value="c:GEN">Upper caste %</option><option value="c:OBC">OBC %</option><option value="c:SC">SC % (under-counted)</option>
+          <option value="c:ST">ST %</option><option value="c:UNK">Caste unknown %</option>
+        </optgroup>
+        <optgroup label="Caste (estimated)"><option value="k:">One caste % …</option></optgroup>
+        <optgroup label="Election results">
+          <option value="e:ae">Assembly 2022 winner</option><option value="e:ls">Lok Sabha 2024 leader in segment</option>
+        </optgroup>
+        <optgroup label="Electors">
+          <option value="v:n">Voters (2027 draft)</option><option value="v:f">Women %</option>
+          <option value="v:y">Age 18–29 %</option><option value="v:o">Age 60+ %</option>
+        </optgroup>
+      </select>
+      <select id="caste" hidden></select>
+      <select id="dist"><option value="">All districts</option></select>
+    </div>
+    <svg id="map" role="img" aria-label="Map of Uttar Pradesh assembly constituencies"></svg>
+    <div id="key"></div>
+    <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Reset zoom">⟲</button></div>
+  </section>
+  <aside id="side"><div class="card empty">Click a constituency to see its religion and caste profile here.<br><br>Double-click it, or use the button in this panel, to open its booth-by-booth page.</div></aside>
+</main>
+<script src="common.js"></script>
+<script src="data/map.js"></script>
+<script src="data/state.js"></script>
+<script>
+const M = window.MAP, ST = window.STATE.acs; Object.assign(CASTE_CAT, window.STATE.caste_cat);
+const svg = document.getElementById("map"), NS = "http://www.w3.org/2000/svg";
+let view = [0, 0, M.w, M.h], sel = null;
+const setVB = () => svg.setAttribute("viewBox", view.join(" "));
+setVB();
+const g = document.createElementNS(NS, "g"); svg.appendChild(g);
+const paths = {};
+M.acs.forEach(a => {
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("d", a.d); p.setAttribute("class", "ac"); p.dataset.n = a.n;
+  g.appendChild(p); paths[a.n] = p;
+});
+const dp = document.createElementNS(NS, "path"); dp.setAttribute("d", M.dist); dp.setAttribute("class", "dist"); g.appendChild(dp);
+const byN = Object.fromEntries(M.acs.map(a => [a.n, a]));
+
+// controls
+const modeSel = document.getElementById("mode"), casteSel = document.getElementById("caste"), distSel = document.getElementById("dist");
+const castes = {}; Object.values(ST).forEach(s => Object.entries(s.k).forEach(([k, v]) => castes[k] = (castes[k] || 0) + v));
+Object.entries(castes).filter(([k]) => !["Unknown"].includes(k)).sort((a, b) => b[1] - a[1])
+  .forEach(([k]) => casteSel.add(new Option(k, k)));
+[...new Set(M.acs.map(a => a.dist))].sort().forEach(d => distSel.add(new Option(d, d)));
+document.getElementById("aclist").innerHTML = M.acs.map(a => `<option value="${a.n} ${esc(a.name)} (${esc(a.dist)})">`).join("");
+
+function value(n, mode) {
+  const s = ST[n]; if (!s) return null;
+  const [t, k] = mode.split(":");
+  if (t === "r") return pct(s.r[k] || 0, s.n);
+  if (t === "c") return pct(s.c[k] || 0, s.n);
+  if (t === "k") return pct(s.k[casteSel.value] || 0, s.n);
+  if (t === "v") return k === "n" ? s.n : k === "f" ? pct(s.g[1], s.n) : k === "y" ? pct(s.a[0], s.n) : pct(s.a[3], s.n);
+}
+function label(mode) {
+  return mode.startsWith("k:") ? casteSel.value + " %" : modeSel.selectedOptions[0].text;
+}
+const SEQ = [1, 2, 3, 4, 5, 6, 7].map(i => `--seq-${i}`);
+function paint() {
+  const mode = modeSel.value; casteSel.hidden = !mode.startsWith("k:");
+  const key = document.getElementById("key");
+  const dist = distSel.value;
+  M.acs.forEach(a => paths[a.n].classList.toggle("dim", !!dist && a.dist !== dist));
+  if (mode.startsWith("e:")) {
+    const f = mode === "e:ae" ? a => a.ae2022.party : a => a.ls2024.leader;
+    const cnt = {};
+    M.acs.forEach(a => { const p = f(a); cnt[p] = (cnt[p] || 0) + 1; paths[a.n].style.fill = PARTY[p] || "#888"; });
+    key.innerHTML = `<b>${esc(label(mode))}</b><div class="legend">${Object.entries(cnt).sort((a, b) => b[1] - a[1])
+      .map(([p, c]) => `<span><i style="background:${PARTY[p] || "#888"}"></i>${esc(p)} ${c}</span>`).join("")}</div>`;
+    return;
+  }
+  const vals = M.acs.map(a => value(a.n, mode)).filter(v => v != null).sort((x, y) => x - y);
+  // 7 quantile classes
+  const br = [1, 2, 3, 4, 5, 6].map(i => vals[Math.floor(vals.length * i / 7)]);
+  const cls = v => br.filter(b => v >= b).length;
+  M.acs.forEach(a => { const v = value(a.n, mode); paths[a.n].style.fill = v == null ? "var(--surface-2)" : `var(${SEQ[cls(v)]})`; });
+  const f = v => mode === "v:n" ? (v / 1e5).toFixed(1) + "L" : v < 10 ? v.toFixed(1) : Math.round(v);
+  key.innerHTML = `<b>${esc(label(mode))}</b> <span class="muted">· 7 equal-count groups</span>
+    <div class="ramp">${SEQ.map(s => `<i style="background:var(${s})"></i>`).join("")}</div>
+    <div class="ends">${[vals[0], ...br].map(v => `<span>${f(v)}</span>`).join("")}</div>`;
+}
+modeSel.onchange = casteSel.onchange = distSel.onchange = () => { paint(); if (distSel.value) zoomTo(M.acs.filter(a => a.dist === distSel.value)); };
+
+// hover + click
+svg.addEventListener("mousemove", e => {
+  const p = e.target.closest("path.ac"); if (!p) return hideTip();
+  const a = byN[p.dataset.n], s = ST[a.n], mode = modeSel.value;
+  let v = "";
+  if (!mode.startsWith("e:") && s) { const x = value(a.n, mode); v = `<div>${esc(label(mode))}: <b style="display:inline">${mode === "v:n" ? fmt(x) : p1(x)}</b></div>`; }
+  showTip(`<b>${a.n} · ${esc(a.name)}</b><span class="sec">${esc(a.dist)} district · ${esc(a.pc)} LS</span>${v}
+    <div>2022: ${partyBadge(a.ae2022.party)} ${esc(a.ae2022.winner || "")}</div><div>LS 2024 lead: ${partyBadge(a.ls2024.leader)}</div>`, e.clientX, e.clientY);
+});
+svg.addEventListener("mouseleave", hideTip);
+let downAt = null;
+svg.addEventListener("click", e => { const p = e.target.closest("path.ac"); if (p && !dragged) select(+p.dataset.n); });
+svg.addEventListener("dblclick", e => { const p = e.target.closest("path.ac"); if (p) location.href = `ac.html?ac=${p.dataset.n}`; });
+
+function select(n) {
+  if (sel) paths[sel].classList.remove("sel");
+  sel = n; paths[n].classList.add("sel"); history.replaceState(null, "", "#ac=" + n); g.appendChild(paths[n]); g.appendChild(dp);
+  const a = byN[n], s = ST[n], side = document.getElementById("side");
+  side.innerHTML = `
+    <div class="card"><p class="acname">${n} · ${esc(a.name)}</p>
+      <div class="kv"><span>District</span><span>${esc(a.dist)}</span><span>Lok Sabha seat</span><span>${esc(a.pc)}</span>
+      <span>Reserved</span><span>${a.reserved && a.reserved !== "None" ? a.reserved : "No"}</span>
+      <span>Assembly 2022</span><span>${partyBadge(a.ae2022.party)} ${esc(a.ae2022.winner || "")} <span class="muted">(runner-up ${esc(a.ae2022.runner_party || "")})</span></span>
+      <span>Lok Sabha 2024</span><span>${partyBadge(a.ls2024.leader)} led this segment <span class="muted">(next ${esc(a.ls2024.second || "")})</span></span>
+      <span>Voters 2027</span><span>${fmt(s.n)} in ${fmt(s.booths)} booths</span>
+      <span>Women</span><span>${p1(pct(s.g[1], s.n))}</span></div></div>
+    <a class="open" href="ac.html?ac=${n}">Open booth-level page →</a>
+    <div class="card"><h3>Religion <small>estimated from names</small></h3><div id="sr"></div></div>
+    <div class="card"><h3>Caste category <small>estimated from surnames</small></h3><div id="sc"></div>
+      <p class="note" style="margin:8px 0 0">SC is under-counted: most SC voters carry no caste surname.</p></div>
+    <div class="card"><h3>Largest caste groups <small>% of all voters</small></h3><div id="sk"></div></div>
+    <div class="card"><h3>Age</h3><div id="sa"></div></div>`;
+  stacked(document.getElementById("sr"), REL.map(([k, l, c]) => [k, l, c, s.r[k] || 0]), s.n);
+  stacked(document.getElementById("sc"), CAT.map(([k, l, c]) => [k, l, c, s.c[k] || 0]), s.n);
+  const catColor = Object.fromEntries(CAT.map(c => [c[0], c[2]]));
+  hbars(document.getElementById("sk"), topCastes(s.k, 12).map(([k, v]) => [k, v, catColor[CASTE_CAT[k]] || "--amb"]), s.n);
+  hbars(document.getElementById("sa"), AGE.map((l, i) => [l, s.a[i]]), s.n);
+}
+
+// zoom / pan
+function zoomTo(list) {
+  if (!list.length) return;
+  const bb = list.map(a => paths[a.n].getBBox()); const x0 = Math.min(...bb.map(b => b.x)), y0 = Math.min(...bb.map(b => b.y));
+  const x1 = Math.max(...bb.map(b => b.x + b.width)), y1 = Math.max(...bb.map(b => b.y + b.height)), pad = 20;
+  view = [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad]; setVB();
+}
+function zoom(f, cx, cy) {
+  cx ??= view[0] + view[2] / 2; cy ??= view[1] + view[3] / 2;
+  view = [cx - (cx - view[0]) * f, cy - (cy - view[1]) * f, view[2] * f, view[3] * f]; setVB();
+}
+const toSvg = e => { const r = svg.getBoundingClientRect(), s = Math.max(view[2] / r.width, view[3] / r.height);
+  const ox = (r.width * s - view[2]) / 2, oy = (r.height * s - view[3]) / 2;
+  return [view[0] - ox + (e.clientX - r.left) * s, view[1] - oy + (e.clientY - r.top) * s, s]; };
+svg.addEventListener("wheel", e => { e.preventDefault(); const [x, y] = toSvg(e); zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, x, y); }, { passive: false });
+let drag = null, dragged = false;
+svg.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY, view.slice(), toSvg(e)[2]]; dragged = false; });
+addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX - drag[0], dy = e.clientY - drag[1];
+  if (Math.abs(dx) + Math.abs(dy) > 4) dragged = true;
+  if (dragged) { view = [drag[2][0] - dx * drag[3], drag[2][1] - dy * drag[3], drag[2][2], drag[2][3]]; setVB(); } });
+addEventListener("pointerup", () => setTimeout(() => drag = null, 0));
+document.getElementById("zin").onclick = () => zoom(1 / 1.4);
+document.getElementById("zout").onclick = () => zoom(1.4);
+document.getElementById("zreset").onclick = () => { view = [0, 0, M.w, M.h]; setVB(); distSel.value = ""; paint(); };
+document.getElementById("search").addEventListener("change", e => {
+  const n = parseInt(e.target.value); if (byN[n]) { select(n); zoomTo([byN[n]]); zoom(3); } });
+themeToggle(document.getElementById("theme"));
+addEventListener("themechange", () => sel && select(sel));
+paint();
+{ const h = +(location.hash.match(/ac=(\d+)/) || [])[1]; if (byN[h]) select(h); }
+</script>
+</body>
+</html>

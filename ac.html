@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constituency Booths</title>
+<link rel="stylesheet" href="common.css">
+<style>
+.wrap{padding:14px 16px;display:flex;flex-direction:column;gap:14px;max-width:1600px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.kv{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--text-secondary)}
+.kv b{color:var(--text-primary);font-weight:600}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tools label{font-size:12px;color:var(--text-secondary)}
+.tblwrap{overflow:auto;max-height:78vh;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:separate;border-spacing:0;font-size:12.5px;width:100%}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:var(--surface-2);cursor:pointer;user-select:none;font-weight:600;z-index:1;vertical-align:bottom}
+th:hover{color:var(--accent)}
+th.asc::after{content:" ▲";font-size:9px} th.desc::after{content:" ▼";font-size:9px}
+td.l,th.l{text-align:left}
+td.loc{max-width:230px;overflow:hidden;text-overflow:ellipsis}
+td.sn{text-align:left;font-size:12px;color:var(--text-secondary);max-width:420px;overflow:hidden;text-overflow:ellipsis}
+td .mini{width:120px}
+tr:hover td{background:var(--surface-2)}
+th.grp{border-left:2px solid var(--line)} td.grp{border-left:2px solid var(--line)}
+.count{font-size:12px;color:var(--text-muted)}
+.back{text-decoration:none;font-size:13px}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="index.html">← Map</a>
+  <h1 id="title">Loading…</h1>
+  <span class="sub" id="subtitle"></span>
+  <span class="sp"></span>
+  <button id="prev" title="Previous constituency">‹</button><button id="next" title="Next constituency">›</button>
+  <button id="theme" title="Toggle light/dark">◐</button>
+</header>
+<div class="wrap">
+  <div class="card"><div class="kv" id="facts"></div></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="grid">
+    <div class="card"><h3>Religion <small>estimated from names</small></h3><div id="cr"></div></div>
+    <div class="card"><h3>Caste category <small>estimated from surnames</small></h3><div id="cc"></div></div>
+    <div class="card"><h3>Gender</h3><div id="cg"></div><h3 style="margin-top:14px">Age</h3><div id="ca"></div></div>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Caste groups <small>% of all voters</small></h3><div id="ck"></div></div>
+    <div class="card"><h3>Top 20 surnames <small>own last name, else the relative's</small></h3><div id="cs"></div></div>
+  </div>
+  <div class="card">
+    <h3>Booths <small id="bcount"></small></h3>
+    <div class="tools">
+      <input id="q" placeholder="Filter by booth no., locality or surname…" style="min-width:260px">
+      <label for="castecol">Extra caste column</label><select id="castecol"></select>
+      <button id="csv">Download CSV</button>
+      <span class="count">Click a column header to sort. Shading: darker = higher share within this constituency.</span>
+    </div>
+    <div class="tblwrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+  </div>
+  <p class="note" id="method"></p>
+</div>
+<script src="common.js"></script>
+<script src="data/map.js"></script>
+<script src="data/state.js"></script>
+<script>
+const n = +new URLSearchParams(location.search).get("ac") || 1;
+Object.assign(CASTE_CAT, window.STATE.caste_cat);
+const meta = window.MAP.acs.find(a => a.n === n);
+document.getElementById("prev").onclick = () => location.href = `ac.html?ac=${n > 1 ? n - 1 : 403}`;
+document.getElementById("next").onclick = () => location.href = `ac.html?ac=${n < 403 ? n + 1 : 1}`;
+themeToggle(document.getElementById("theme"));
+const s = document.createElement("script"); s.src = `data/ac/${n}.js`; s.onload = () => render(window.ACDATA);
+s.onerror = () => document.getElementById("title").textContent = "No data for AC " + n; document.body.appendChild(s);
+
+let D, rows, sortKey = "p", sortDir = 1;
+function render(d) {
+  D = d; const t = d.total;
+  document.title = `${d.name} booths`;
+  document.getElementById("title").textContent = `${n} · ${d.name}`;
+  document.getElementById("subtitle").textContent = `${d.district} district · SSR draft roll 2027`;
+  const r = meta;
+  document.getElementById("facts").innerHTML = `
+    <span>Lok Sabha seat <b>${esc(r.pc)}</b></span><span>Reserved <b>${r.reserved && r.reserved !== "None" ? r.reserved : "No"}</b></span>
+    <span>Assembly 2022 ${partyBadge(r.ae2022.party)} <b>${esc(r.ae2022.winner || "")}</b> beat ${esc(r.ae2022.runner || "")} (${esc(r.ae2022.runner_party || "")})</span>
+    <span>Lok Sabha 2024: ${partyBadge(r.ls2024.leader)} led this segment, ${esc(r.ls2024.second || "")} second</span>`;
+  const tile = (v, l) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`;
+  document.getElementById("tiles").innerHTML = tile(fmt(t.n), "voters") + tile(fmt(d.booths.length), "booths") +
+    tile(p1(pct(t.g[1], t.n)), "women") + tile(p1(pct(t.a[0], t.n)), "aged 18–29") +
+    tile(p1(pct(t.r.M || 0, t.n)), "Muslim (est.)") + tile(p1(pct(t.c.OBC || 0, t.n)), "OBC surname (est.)") +
+    tile(p1(pct((t.n - (t.c.UNK || 0) - (t.c.AMB || 0)), t.n)), "caste identified");
+  const two = (id, parts) => { const el = document.getElementById(id); stacked(el, parts.map(([k, l, c, v]) => [k, l, c, v]), t.n, { legend: false });
+    const d = el.appendChild(document.createElement("div")); d.style.marginTop = "12px"; hbars(d, parts.filter(x => x[3]).map(([k, l, c, v]) => [l, v, c]), t.n); };
+  two("cr", REL.map(([k, l, c]) => [k, l, c, t.r[k] || 0]));
+  two("cc", CAT.map(([k, l, c]) => [k, l, c, t.c[k] || 0]));
+  document.getElementById("cc").insertAdjacentHTML("beforeend", `<p class="note" style="margin:10px 0 0"><b>SC is heavily under-counted:</b> most SC voters write no caste surname and appear under Unknown or Singh/Gautam/Bharti (ambiguous). Read SC % as a floor, not an estimate.</p>`);
+  stacked(document.getElementById("cg"), [["m", "Men", "--s1", t.g[0]], ["f", "Women", "--s2", t.g[1]], ["t", "Third gender", "--s3", t.g[2]]], t.n);
+  hbars(document.getElementById("ca"), AGE.map((l, i) => [l, t.a[i]]), t.n);
+  const catColor = Object.fromEntries(CAT.map(c => [c[0], c[2]]));
+  hbars(document.getElementById("ck"), topCastes(t.k, 25).map(([k, v]) => [k, v, catColor[CASTE_CAT[k]] || "--amb"]), t.n);
+  document.getElementById("ck").insertAdjacentHTML("beforeend", `<div class="legend">${CAT.slice(0, 9).map(c => `<span><i style="background:var(${c[2]})"></i>${c[1]}</span>`).join("")}</div>`);
+  hbars(document.getElementById("cs"), t.s.map(([k, v]) => [k, v]), t.n, "--s7");
+  // caste column choices
+  const cc = document.getElementById("castecol");
+  topCastes(t.k, 60).forEach(([k]) => cc.add(new Option(k, k)));
+  cc.value = topCastes(t.k, 1, ["Unknown", "Muslim (other/unknown)", "Singh (unspecified)"])[0]?.[0] || "";
+  cc.onchange = table; document.getElementById("q").oninput = table;
+  rows = d.booths.map(b => {
+    const P = x => pct(x || 0, b.n);
+    return { p: b.p, loc: (b.loc || []).join(", "), n: b.n, m: P(b.g[0]), f: P(b.g[1]),
+      a1: P(b.a[0]), a2: P(b.a[1]), a3: P(b.a[2]), a4: P(b.a[3]),
+      H: P(b.r.H), M: P(b.r.M), S: P(b.r.S),
+      GEN: P(b.c.GEN), OBC: P(b.c.OBC), SC: P(b.c.SC), ST: P(b.c.ST), MUS: P(b.c.MUS), UNK: P((b.c.UNK || 0) + (b.c.AMB || 0)),
+      top: topCastes(b.k, 1, ["Unknown", "Muslim (other/unknown)"])[0] || ["", 0],
+      sn: b.s.map(x => x[0] + " " + x[1]).join(", "), b };
+  });
+  table();
+  document.getElementById("method").innerHTML = `<b>How these numbers are made.</b> Source: SSR draft electoral roll 2027 (ECI PDFs, text layer), via s1d labs' Parquet release.
+    Booth = part number. Locality names are the three largest section headings in each part (ECI polling-station names are not in the roll file).
+    <b>Religion</b> is estimated from the words in each voter's and relative's names with a classifier trained on the whole UP roll; ${p1(pct(d.coverage.religion_unknown, t.n))} of voters here could not be classified.
+    <b>Caste</b> is estimated from surnames (the voter's own, else the relative's, else others in the same house) using a fixed surname list; ${p1(pct(d.coverage.caste_unknown, t.n))} have no recognised surname (Unknown) and ${p1(pct(d.coverage.caste_ambiguous, t.n))} have a surname used by several castes (Singh, Verma, Chauhan, Chaudhary, Gautam, Bharti, Sagar, Malik).
+    Treat caste figures as indicative. Mother tongue is not recorded in electoral rolls and is not shown.`;
+}
+const COLS = [
+  ["p", "Booth", "l"], ["loc", "Localities", "l loc"], ["n", "Voters"],
+  ["m", "Men %", "grp"], ["f", "Women %"],
+  ["a1", "18–29 %", "grp"], ["a2", "30–39 %"], ["a3", "40–59 %"], ["a4", "60+ %"],
+  ["H", "Hindu %", "grp"], ["M", "Muslim %"], ["S", "Sikh %"],
+  ["mix", "Caste mix", "grp l"], ["GEN", "Upper %"], ["OBC", "OBC %"], ["SC", "SC %"], ["ST", "ST %"], ["MUS", "Muslim grp %"], ["UNK", "Unknown/ambig. %"],
+  ["xc", "", "grp"], ["top", "Largest caste", "l"], ["sn", "Top 10 surnames", "l sn"]];
+const heat = (v, max) => { if (!max) return ""; const i = Math.min(6, Math.floor(7 * v / (max + 1e-9))); return i ? `background:color-mix(in srgb, var(--seq-${i}) 55%, transparent)` : ""; };
+function table() {
+  const xc = document.getElementById("castecol").value;
+  rows.forEach(r => r.xc = pct(r.b.k[xc] || 0, r.b.n));
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const list = rows.filter(r => !q || String(r.p) === q || r.loc.toLowerCase().includes(q) || r.sn.toLowerCase().includes(q));
+  const key = sortKey, val = r => key === "top" ? r.top[0] : key === "mix" ? r.GEN : r[key];
+  list.sort((a, b) => { const x = val(a), y = val(b); return (typeof x === "string" ? x.localeCompare(y) : x - y) * sortDir; });
+  const pctCols = ["m", "f", "a1", "a2", "a3", "a4", "H", "M", "S", "GEN", "OBC", "SC", "ST", "MUS", "UNK", "xc"];
+  const max = Object.fromEntries(pctCols.map(c => [c, Math.max(...rows.map(r => r[c]))]));
+  document.querySelector("#tbl thead").innerHTML = "<tr>" + COLS.map(([k, l, c]) =>
+    `<th data-k="${k}" class="${c || ""} ${k === sortKey ? (sortDir > 0 ? "asc" : "desc") : ""}">${k === "xc" ? esc(xc) + " %" : l}</th>`).join("") + "</tr>";
+  const catParts = b => CAT.map(([k, l, c]) => [k, l, c, b.c[k] || 0]);
+  document.querySelector("#tbl tbody").innerHTML = list.map(r => "<tr>" + COLS.map(([k, , c]) => {
+    const cl = c ? ` class="${c}"` : "";
+    if (k === "p") return `<td${cl}><b>${r.p}</b></td>`;
+    if (k === "loc") return `<td${cl} title="${esc(r.loc)}">${esc(r.loc)}</td>`;
+    if (k === "n") return `<td${cl}>${fmt(r.n)}</td>`;
+    if (k === "mix") { const d = document.createElement("div"); stacked(d, catParts(r.b), r.b.n, { legend: false, height: 12 }); return `<td${cl}><div class="mini">${d.innerHTML}</div></td>`; }
+    if (k === "top") return `<td${cl}>${esc(r.top[0])} <span class="muted">${r.top[1] ? p1(pct(r.top[1], r.n)) : ""}</span></td>`;
+    if (k === "sn") return `<td${cl} title="${esc(r.sn)}">${esc(r.sn)}</td>`;
+    return `<td${cl} style="${heat(r[k], max[k])}">${r[k].toFixed(1)}</td>`;
+  }).join("") + "</tr>").join("");
+  document.getElementById("bcount").textContent = `${list.length} of ${rows.length}`;
+}
+document.querySelector("#tbl thead").addEventListener("click", e => {
+  const th = e.target.closest("th"); if (!th) return;
+  const k = th.dataset.k; sortDir = k === sortKey ? -sortDir : (["p", "loc", "top", "sn"].includes(k) ? 1 : -1); sortKey = k; table();
+});
+document.getElementById("csv").onclick = () => {
+  const xc = document.getElementById("castecol").value;
+  const head = ["AC", "Booth", "Localities", "Voters", "Men%", "Women%", "Age18-29%", "Age30-39%", "Age40-59%", "Age60+%", "Hindu%", "Muslim%", "Sikh%",
+    "Upper%", "OBC%", "SC%", "ST%", "MuslimGroups%", "UnknownAmbiguous%", xc + "%", "LargestCaste", "Top10Surnames"];
+  const q = v => `"${String(v).replace(/"/g, '""')}"`;
+  const lines = rows.map(r => [n, r.p, q(r.loc), r.n, ...["m", "f", "a1", "a2", "a3", "a4", "H", "M", "S", "GEN", "OBC", "SC", "ST", "MUS", "UNK", "xc"].map(k => r[k].toFixed(2)), q(r.top[0]), q(r.sn)].join(","));
+  const blob = new Blob(["﻿" + [head.map(q).join(","), ...lines].join("\n")], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `AC${n}_${D.name}_booths_2027.csv`; a.click();
+};
+</script>
+</body>
+</html>

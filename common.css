@@ -1,0 +1,64 @@
+:root{
+  color-scheme: light;
+  --bg:#f4f3ef; --surface-1:#fcfcfb; --surface-2:#f0efec; --line:#dcdad3;
+  --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#7b7a74;
+  --accent:#2a78d6;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#6250d6; --s8:#e34948;
+  --amb:#a8a69e; --unk:#d4d2ca;
+  --seq-0:#eef4fc; --seq-1:#cde2fb; --seq-2:#9ec5f4; --seq-3:#6da7ec; --seq-4:#3987e5; --seq-5:#256abf; --seq-6:#184f95; --seq-7:#0d366b;
+  --font: "Noto Sans","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121211; --surface-1:#1a1a19; --surface-2:#242422; --line:#383835;
+    --text-primary:#f0efec; --text-secondary:#c3c2b7; --text-muted:#8d8c84; --accent:#3987e5;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0ca30c; --s7:#9085e9; --s8:#e66767;
+    --amb:#77766f; --unk:#4a4a46;
+    --seq-0:#1f2633; --seq-1:#0d366b; --seq-2:#104281; --seq-3:#184f95; --seq-4:#256abf; --seq-5:#3987e5; --seq-6:#6da7ec; --seq-7:#b7d3f6;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#121211; --surface-1:#1a1a19; --surface-2:#242422; --line:#383835;
+  --text-primary:#f0efec; --text-secondary:#c3c2b7; --text-muted:#8d8c84; --accent:#3987e5;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0ca30c; --s7:#9085e9; --s8:#e66767;
+  --amb:#77766f; --unk:#4a4a46;
+  --seq-0:#1f2633; --seq-1:#0d366b; --seq-2:#104281; --seq-3:#184f95; --seq-4:#256abf; --seq-5:#3987e5; --seq-6:#6da7ec; --seq-7:#b7d3f6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text-primary);font:14px/1.45 var(--font)}
+a{color:var(--accent)}
+header.top{display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--surface-1);flex-wrap:wrap}
+header.top h1{font-size:17px;margin:0;font-weight:650}
+header.top .sub{color:var(--text-secondary);font-size:12.5px}
+header.top .sp{flex:1}
+button,select,input{font:inherit;color:var(--text-primary);background:var(--surface-1);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+button{cursor:pointer}
+button:hover{background:var(--surface-2)}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{margin:0 0 10px;font-size:13.5px;font-weight:650}
+.card h3 small{font-weight:400;color:var(--text-muted)}
+.muted{color:var(--text-muted)} .sec{color:var(--text-secondary)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.tile{background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tile b{display:block;font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.tile span{font-size:12px;color:var(--text-secondary)}
+/* horizontal bar chart */
+.hb{display:grid;grid-template-columns:minmax(90px,max-content) 1fr 52px;gap:4px 8px;align-items:center;font-size:12.5px}
+.hb .l{color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.hb .t{height:12px;background:transparent;position:relative}
+.hb .b{height:12px;border-radius:0 4px 4px 0;min-width:1px}
+.hb .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-primary)}
+/* stacked bar */
+.stk{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:2px;background:var(--surface-1)}
+.stk i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;color:var(--text-secondary)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:12px;font-weight:600;color:#fff}
+#tip{position:fixed;pointer-events:none;z-index:50;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--line);
+  border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 18px rgba(0,0,0,.18);display:none;max-width:300px}
+#tip b{display:block;font-size:13.5px}
+.note{font-size:12px;color:var(--text-muted);line-height:1.5}
+@media (max-width:760px){ header.top{padding:8px 16px} }
