@@ -218,7 +218,7 @@ function select(n) {
   const s = document.createElement("script"); s.src = `data/f20/${n}.js`;
   s.onload = () => { cur = window.F20; s.remove(); if (cur.ac !== n) return;
     const my = (modeSel.value.match(/:(\d{4})/) || [])[1] || year;
-    year = cur.years[my].cands ? my : cur.years["2022"].cands ? "2022" : cur.years["2024"].cands ? "2024" : my; sortK = "ps"; sortDir = 1; side(); detail(); };
+    year = (cur.years[my].cands || cur.years[my].seg) ? my : cur.years["2022"].cands ? "2022" : cur.years["2024"].cands ? "2024" : my; sortK = "ps"; sortDir = 1; side(); detail(); };
   s.onerror = () => { document.getElementById("side").innerHTML = `<div class="card empty">Could not load the data for this constituency.</div>`; };
   document.head.appendChild(s);
 }
@@ -227,12 +227,12 @@ function side() {
   const yl = y => { const d = ys[y];
     if (d.bad && d.bad.length) return `${partyBadge(official(a, y))} <span class="st bad">${stText("BAD")}</span>`;
     return d.cands ? `${partyBadge(d.cands[d.totals.indexOf(Math.max(...d.totals))][1])} ${(100 * Math.max(...d.totals) / d.totals.reduce((p, q) => p + q, 0)).toFixed(1)}% · <span class="st ok">${stText(d.status)}</span>`
-      : `${partyBadge(official(a, y))} <span class="st ${stClass(d.status)}">${stText(d.status)}</span>`; };
+      : `${partyBadge(official(a, y))} ${d.seg ? segShare(d.seg) + " · " : ""}<span class="st ${stClass(d.status)}">${stText(d.status)}</span>`; };
   const why = y => ys[y].status === "SCANNED" ? L("published only as a scanned image", "केवल स्कैन छवि के रूप में प्रकाशित")
     : ys[y].bad && ys[y].bad.length ? L("the converted file looks wrong", "परिवर्तित फ़ाइल गलत लगती है") : L("Form 20 not found", "फ़ॉर्म 20 नहीं मिला");
   const yn = y => y === "2022" ? L("the 2022 assembly election", "2022 विधानसभा चुनाव") : L("the 2024 Lok Sabha election", "2024 लोकसभा चुनाव");
   const miss = ["2022", "2024"].filter(y => !ys[y].cands || (ys[y].bad && ys[y].bad.length));
-  const missBox = miss.length ? `<div class="msg notr" style="padding:10px 12px">${miss.map(y => `<div><b>${L("Booth-level data not available", "बूथ-स्तरीय डेटा उपलब्ध नहीं")}</b> ${L("for", "—")} ${yn(y)}: ${why(y)}.</div>`).join("")}</div>` : "";
+  const missBox = miss.length ? `<div class="msg notr" style="padding:10px 12px">${miss.map(y => `<div><b>${L("Booth-level data not available", "बूथ-स्तरीय डेटा उपलब्ध नहीं")}</b> ${L("for", "—")} ${yn(y)}: ${why(y)}.${ys[y].seg ? " " + L("An assembly-level summary from ECI's count is shown instead.", "इसके स्थान पर चुनाव आयोग की गणना से विधानसभा-स्तरीय सारांश दिखाया गया है।") : ""}</div>`).join("")}</div>` : "";
   const notes = ["2022", "2024"].filter(y => ys[y].note).map(y => `<p class="notr">${esc(L(ys[y].note, ys[y].note_hi || ys[y].note))}</p>`).join("");
   document.getElementById("side").innerHTML = `
     <div class="card"><p class="acname">${cur.ac} · ${esc(cur.name)}</p>
@@ -248,16 +248,17 @@ function side() {
 const DEMO = [["mus", "Muslim %"], ["fem", "Women %"], ["y", "18–29 %"], ["GEN", "Upper caste %"], ["OBC", "OBC %"], ["SC", "SC %"], ["AMB", "Ambig. %"], ["UNK", "No caste %"]];
 function detail() {
   const el = document.getElementById("detail"), ys = cur.years, d = ys[year];
-  const tabs = `<div class="tabs">${["2022", "2024"].map(y => `<button data-y="${y}" class="${y === year ? "on" : ""}">${y === "2022" ? "Assembly 2022" : "Lok Sabha 2024"}${ys[y].cands ? "" : " · no data"}</button>`).join("")}
+  const tabs = `<div class="tabs">${["2022", "2024"].map(y => `<button data-y="${y}" class="${y === year ? "on" : ""}">${y === "2022" ? "Assembly 2022" : "Lok Sabha 2024"}${ys[y].cands ? "" : ys[y].seg ? " · summary" : " · no data"}</button>`).join("")}
     <span class="sp" style="flex:1"></span></div>`;
   if (!d.cands) {
     el.innerHTML = `<h2 style="margin:0;font-size:18px">${cur.ac} · ${esc(cur.name)}</h2>${tabs}
       <div class="msg"><b class="notr">${year === "2022" ? L("No Form 20 for the 2022 assembly election in this constituency.", "इस क्षेत्र में 2022 विधानसभा चुनाव का फ़ॉर्म 20 नहीं है।") : L("No Form 20 for the 2024 Lok Sabha election in this constituency.", "इस क्षेत्र में 2024 लोकसभा चुनाव का फ़ॉर्म 20 नहीं है।")}</b><br>
       ${d.status === "SCANNED" ? "The district published it only as a scanned image, which has not been converted." : "The Form 20 could not be found on the CEO UP or district websites."}
-      ${d.detail ? `<br><span class="muted">${esc(d.detail)}</span>` : ""}${d.source ? `<br><a href="${esc(d.source)}" target="_blank" rel="noopener">Published PDF</a>` : ""}</div>`;
+      ${d.detail ? `<br><span class="muted">${esc(d.detail)}</span>` : ""}${d.source ? `<br><a href="${esc(d.source)}" target="_blank" rel="noopener">Published PDF</a>` : ""}</div>
+      ${d.seg ? segBlock(d.seg) : ""}`;
   } else {
     el.innerHTML = `<h2 style="margin:0;font-size:18px">${cur.ac} · ${esc(acName(byN[cur.ac]))} — <span class="notr">${esc(HI ? (cur.ac && d.label.startsWith("Assembly") ? "विधानसभा 2022" : "लोकसभा 2024 (" + pcName(byN[cur.ac].pc) + " सीट)") : d.label)}</span></h2>${tabs}
-      ${d.bad && d.bad.length ? `<div class="msg"><b>This converted Form 20 looks wrong</b> — <span class="notr">${esc(L(d.bad.join("; "), (d.bad_hi || d.bad).join("; ")))}</span>. <span class="notr">${L("The table is shown as converted, without analysis; check it against the published PDF.", "तालिका जैसी परिवर्तित हुई वैसी ही बिना विश्लेषण के दिखाई गई है; प्रकाशित PDF से मिलान करें।")}</span></div>` : ""}
+      ${d.bad && d.bad.length ? `<div class="msg"><b>This converted Form 20 looks wrong</b> — <span class="notr">${esc(L(d.bad.join("; "), (d.bad_hi || d.bad).join("; ")))}</span>. <span class="notr">${L("The table is shown as converted, without analysis; check it against the published PDF.", "तालिका जैसी परिवर्तित हुई वैसी ही बिना विश्लेषण के दिखाई गई है; प्रकाशित PDF से मिलान करें।")}</span></div>${d.seg ? segBlock(d.seg) : ""}` : ""}
       <div class="tiles" id="tiles"></div>
       <div class="grid2">
         <div class="card"><h3>Candidates <small>booth (EVM) votes</small></h3><div id="cand"></div></div>
@@ -278,6 +279,20 @@ function detail() {
   el.querySelectorAll(".tabs button[data-y]").forEach(b => b.onclick = () => { year = b.dataset.y; sortK = "ps"; sortDir = 1; detail(); mapYear(year); });
 }
 const tv = d => d.totals.reduce((a, b) => a + b, 0);
+const segShare = sg => { const c = sg.cands.reduce((m, x) => x[2] > m[2] ? x : m); return `${(100 * c[2] / sg.valid).toFixed(1)}%`; };
+const ECI34 = "https://www.eci.gov.in/eci-backend/public/all_files/GE-2024-statistical-report/34-Details-Of-Assembly-Segment-Of-PC.pdf";
+function segBlock(sg) {
+  const c = sg.cands.slice().sort((a, b) => b[2] - a[2]), T = sg.valid, polled = T + (sg.nota || 0);
+  const tiles = [[fmt(sg.electors), L("Electors", "मतदाता")], [fmt(T), L("Valid EVM votes", "वैध ईवीएम वोट")], [p1(pct(polled, sg.electors)), L("Turnout (EVM)", "मतदान (ईवीएम)")],
+    [c[0][1], L("Led segment: ", "खंड में आगे: ") + c[0][0]], [fmt(c[0][2] - c[1][2]), L("Margin over ", "अंतर, ") + c[1][1]], [fmt(sg.nota || 0), "NOTA"]];
+  return `<div class="card notr"><h3>${L("Assembly-level summary", "विधानसभा-स्तरीय सारांश")} <small>${L(`Lok Sabha 2024 · ${esc(sg.pc)} seat · votes in this assembly segment`, `लोकसभा 2024 · ${esc(pcName(sg.pc))} सीट · इस विधानसभा खंड के वोट`)}</small></h3>
+    <div class="tiles" style="margin-bottom:12px">${tiles.map(([b, t]) => `<div class="tile"><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join("")}</div>
+    <div class="hb">${c.slice(0, 8).map(x => `<div class="l" title="${esc(x[0])}">${esc(x[0])} <span class="muted">${esc(x[1])}</span></div>
+      <div class="t" data-tip="<b>${esc(x[0])} (${esc(x[1])})</b>${fmt(x[2])} ${L("votes", "वोट")} · ${p1(pct(x[2], T))}"><div class="b" style="width:${100 * x[2] / c[0][2]}%;background:${pcol(x[1])}"></div></div>
+      <div class="v">${p1(pct(x[2], T))}</div>`).join("")}</div>
+    ${c.length > 8 ? `<p class="note" style="margin:6px 0 0">${L(`${c.length - 8} other candidates: ${p1(pct(c.slice(8).reduce((s, x) => s + x[2], 0), T))} together.`, `${c.length - 8} अन्य उम्मीदवार: कुल ${p1(pct(c.slice(8).reduce((s, x) => s + x[2], 0), T))}।`)}</p>` : ""}
+    <p class="note" style="margin:8px 0 0">${L("Source", "स्रोत")}: <a href="${ECI34}" target="_blank" rel="noopener">${L("Election Commission of India, GE 2024 statistical report 34 — Details of Assembly Segments of PCs", "भारत निर्वाचन आयोग, आम चुनाव 2024 सांख्यिकीय रिपोर्ट 34 — संसदीय क्षेत्रों के विधानसभा खंडों का विवरण")}</a>. ${L("EVM votes only; postal ballots are counted per Lok Sabha seat, not per segment. Without booth data, the group-wise analysis cannot be done for this year.", "केवल ईवीएम वोट; डाक मतपत्र पूरी लोकसभा सीट के लिए गिने जाते हैं, खंडवार नहीं। बूथ डेटा के बिना इस वर्ष समूहवार विश्लेषण संभव नहीं है।")}</p></div>`;
+}
 function tiles(d) {
   const T = tv(d), o = d.totals.map((v, i) => i).sort((a, b) => d.totals[b] - d.totals[a]);
   const el = d.rows.reduce((s, r) => s + (r[7] || 0), 0), voted = d.rows.reduce((s, r) => s + (r[6] || 0), 0);
