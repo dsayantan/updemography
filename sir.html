@@ -69,14 +69,7 @@ table.big td.neg{color:var(--text-muted)}
   <button id="theme" title="Toggle light/dark">◐</button>
 </header>
 <div class="wrap">
-  <div class="ctl">
-    <label>Count of removed voters</label>
-    <span class="seg" id="method">
-      <button data-m="net" class="on" title="2024 count minus 2027 count, per group">Net: 2024 − 2027</button>
-      <button data-m="gross" title="2024 voters whose EPIC number is not in the 2027 roll">Gross: EPIC not in 2027</button>
-    </span>
-    <span class="note" id="methodnote"></span>
-  </div>
+  <p class="note" style="margin:0">Removed voter = a voter on the 2024 final roll whose EPIC number is not in the same constituency's 2027 draft roll.</p>
   <div class="tiles" id="tiles"></div>
   <div class="grid2">
     <div class="card"><h3>Removal rate by gender <small>removed ÷ 2024 voters in that group · dashed line = all voters</small></h3><div id="gRate"></div></div>
@@ -112,11 +105,10 @@ table.big td.neg{color:var(--text-muted)}
   <div id="tblwrap"><table class="big" id="tbl"></table></div>
   <p class="note">
     <b>How this is computed.</b> Each roll is read once per constituency and counted by gender and estimated religion.
-    <b>Net</b> removal for any group = (2024 voters in the group) − (2027 voters in the group); new 2027 enrolments offset it,
-    so it is the change in the roll, and it can be negative for a group that grew. <b>Gross</b> removal counts 2024 voters
-    whose EPIC number is not found in the same constituency's 2027 roll (the s1d release's match flag); voters who shifted
-    to another constituency, or whose EPIC was mis-read in the scanned 2024 PDF, count as removed here.
-    New 2027 enrolments = 2027 voters − 2024 voters still present.<br>
+    A voter is <b>removed</b> when their 2024 EPIC number is not found in the same constituency's 2027 roll (the s1d
+    release's match flag). Removal rate of a group = removed voters in the group ÷ 2024 voters in the group.
+    Voters who shifted to another constituency, or whose EPIC was mis-read in the scanned 2024 PDF, count as removed.
+    New in 2027 = 2027 voters − 2024 voters still present.<br>
     Religion is estimated from the words of the voter's and relative's names with the same classifier for both years
     (no caste-surname overrides, so totals differ slightly from the atlas). Gender and age in the 2024 roll come from OCR;
     the ~0.2 % of 2024 records with unreadable gender are left out of the gender shares.
@@ -129,17 +121,16 @@ table.big td.neg{color:var(--text-muted)}
 const M = window.MAP, S = window.SIR, byN = Object.fromEntries(M.acs.map(a => [a.n, a]));
 const RL = [["H", "Hindu", "--s1"], ["M", "Muslim", "--s6"], ["S", "Sikh", "--s7"], ["C", "Christian", "--s8"], ["U", "Unknown", "--unk"]];
 const GL = [[0, "Men", "--s1"], [1, "Women", "--s5"], [2, "Third gender", "--s4"]];
-let method = "net", sel = null;
+let sel = null;
 
-// per-AC derived numbers for the current method. r24/r27: religion totals; g24/g27: gender
+// per-AC derived numbers. removed = 2024 voters whose EPIC is not in the 2027 roll
 const relTot = gr => Object.fromEntries(RL.map(([k]) => [k, (gr[k] || [0, 0, 0, 0]).reduce((x, y) => x + y, 0)]));
 function derive(d) {
   const y24 = d.y24, y27 = d.y27, rem = d.rem;
-  const r24 = relTot(y24.gr), r27 = relTot(y27.gr), rR = relTot(rem.gr);
+  const r24 = relTot(y24.gr);
   const kept = y24.n - rem.n;
-  const o = { n24: y24.n, n27: y27.n, g24: y24.g, r24, kept, added: y27.n - kept, grossN: rem.n };
-  if (method === "net") { o.n = y24.n - y27.n; o.g = [0, 1, 2].map(i => y24.g[i] - y27.g[i]); o.r = Object.fromEntries(RL.map(([k]) => [k, r24[k] - r27[k]])); }
-  else { o.n = rem.n; o.g = rem.g.slice(0, 3); o.r = rR; }
+  const o = { n24: y24.n, n27: y27.n, g24: y24.g, r24, kept, added: y27.n - kept,
+    n: rem.n, g: rem.g.slice(0, 3), r: relTot(rem.gr) };
   o.rate = pct(o.n, o.n24);
   const gsum = o.g[0] + o.g[1] + o.g[2];
   o.fem = pct(o.g[1], gsum);
@@ -172,8 +163,7 @@ function tiles() {
   const s = D.state;
   document.getElementById("tiles").innerHTML = [
     [fmt(s.n24), "Voters, 2024 final roll"], [fmt(s.n27), "Voters, 2027 draft roll"],
-    [sgn(s.n24 - s.n27), `Net drop (${p1(pct(s.n24 - s.n27, s.n24))})`],
-    [fmt(s.grossN), `2024 EPICs not in 2027 (${p1(pct(s.grossN, s.n24))})`],
+    [fmt(s.n), `Removed: 2024 EPICs not in 2027 (${p1(s.rate)})`],
     [fmt(s.added), "New in 2027 (not on 2024 roll)"],
     [p1(s.fem), "Women among removed"], [p1(s.mus), "Muslims among removed"]]
     .map(([b, t]) => `<div class="tile"><b>${b}</b><span>${t}</span></div>`).join("");
@@ -202,9 +192,6 @@ function statewide() {
   rateBars(document.getElementById("gRate"), GL.slice(0, 2).map(([i, l, c]) => [l, pct(s.g[i], s.g24[i]), c, s.g[i], s.g24[i]]), s.rate);
   rateBars(document.getElementById("rRate"), RL.slice(0, 4).map(([k, l, c]) => [l, pct(s.r[k], s.r24[k]), c, s.r[k], s.r24[k]]), s.rate);
   mixTable(document.getElementById("mix"), s);
-  document.getElementById("methodnote").textContent = method === "net"
-    ? "Net = change in the roll; new enrolments offset deletions."
-    : "Gross = 2024 voters whose EPIC is missing from the 2027 roll of the same constituency.";
 }
 
 // ---------- map
@@ -252,13 +239,12 @@ function select(n, scroll) {
     <div class="card"><p class="acname">${n} · ${esc(a.name)}</p>
       <div class="kv"><span>District</span><span>${esc(a.dist)}</span>
       <span>Voters 2024</span><span>${fmt(d.n24)}</span><span>Voters 2027</span><span>${fmt(d.n27)}</span>
-      <span>Net drop</span><span>${sgn(d.n24 - d.n27)} (${pp(pct(d.n24 - d.n27, d.n24))})</span>
-      <span>EPICs not in 2027</span><span>${fmt(d.grossN)} (${pp(pct(d.grossN, d.n24))})</span>
+      <span>Removed</span><span>${fmt(d.n)} (${pp(d.rate)})</span>
       <span>New in 2027</span><span>${fmt(d.added)}</span>
       <span>Assembly 2022</span><span>${partyBadge(a.ae2022.party)} ${esc(a.ae2022.winner || "")}</span>
       <span>LS 2024 lead</span><span>${partyBadge(a.ls2024.leader)}</span></div></div>
-    <div class="card"><h3>Removal rate by gender <small>${method}</small></h3><div id="pg"></div></div>
-    <div class="card"><h3>Removal rate by religion <small>${method}</small></h3><div id="pr"></div></div>
+    <div class="card"><h3>Removal rate by gender </h3><div id="pg"></div></div>
+    <div class="card"><h3>Removal rate by religion </h3><div id="pr"></div></div>
     <div class="card"><h3>Removed vs 2024 roll</h3><div id="pm"></div></div>
     <a href="ac.html?ac=${n}">Booth-level page (2027 roll) →</a>`;
   rateBars(document.getElementById("pg"), GL.slice(0, 2).map(([i, l, c]) => [l, pct(d.g[i], d.g24[i]), c, d.g[i], d.g24[i]]), d.rate);
@@ -316,7 +302,7 @@ document.getElementById("tbl").addEventListener("click", e => {
 });
 document.getElementById("q").oninput = renderTable;
 document.getElementById("csv").onclick = () => {
-  const hdr = ["AC", "Constituency", "District", "Voters 2024", "Voters 2027", `Removed (${method})`, "Removed %", "New 2027",
+  const hdr = ["AC", "Constituency", "District", "Voters 2024", "Voters 2027", "Removed (EPIC not in 2027)", "Removed %", "New 2027",
     "Removed men", "Removed women", "Women % of removed", "Women removal %", "Men removal %",
     "Removed Hindu", "Removed Muslim", "Removed Sikh", "Removed Christian", "Muslim % of removed", "Muslim removal %", "Hindu removal %", "AE 2022", "LS 2024"];
   const r2 = x => x == null || !isFinite(x) ? "" : Math.round(x * 100) / 100;
@@ -324,12 +310,8 @@ document.getElementById("csv").onclick = () => {
     d.r.H, d.r.M, d.r.S, d.r.C, r2(d.mus), r2(d.rM), r2(d.rH), r.ae, r.ls]; });
   const csv = [hdr, ...lines].map(l => l.map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(",")).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
-  a.download = `up_sir_deletions_${method}.csv`; a.click();
+  a.download = `up_sir_deletions.csv`; a.click();
 };
-document.querySelectorAll("#method button").forEach(b => b.onclick = () => {
-  method = b.dataset.m; document.querySelectorAll("#method button").forEach(x => x.classList.toggle("on", x === b));
-  recompute(); statewide(); paint(); renderTable(); if (sel) select(sel);
-});
 themeToggle(document.getElementById("theme"));
 addEventListener("themechange", () => sel && select(sel));
 recompute(); statewide(); paint(); renderTable();
