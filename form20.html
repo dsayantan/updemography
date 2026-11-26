@@ -189,7 +189,14 @@ function paint() {
     <div class="ramp">${SEQ.map(s => `<i style="background:var(${s})"></i>`).join("")}</div>
     <div class="ends">${[vals[0], ...br].map(v => `<span>${v == null ? "" : f(v)}</span>`).join("")}</div>`;
 }
-modeSel.onchange = distSel.onchange = paint;
+distSel.onchange = paint;
+// keep the map's election year and the detail tab in step
+function mapYear(y) {
+  const v = modeSel.value.replace(/^([a-z]):\d{4}/, `$1:${y}`);
+  if (v !== modeSel.value && [...modeSel.options].some(o => o.value === v)) { modeSel.value = v; paint(); }
+}
+modeSel.onchange = () => { paint(); const y = (modeSel.value.match(/:(\d{4})/) || [])[1];
+  if (cur && y && y !== year) { year = y; sortK = "ps"; sortDir = 1; detail(); } };
 svg.addEventListener("mousemove", e => {
   const p = e.target.closest("path.ac"); if (!p) return hideTip();
   const a = byN[p.dataset.n], x = X[a.n];
@@ -210,7 +217,8 @@ function select(n) {
   document.getElementById("side").innerHTML = `<div class="card empty">Loading ${n} · ${esc(byN[n].name)}…</div>`;
   const s = document.createElement("script"); s.src = `data/f20/${n}.js`;
   s.onload = () => { cur = window.F20; s.remove(); if (cur.ac !== n) return;
-    year = cur.years["2022"].cands ? (year === "2024" && cur.years["2024"].cands ? "2024" : "2022") : "2024"; sortK = "ps"; sortDir = 1; side(); detail(); };
+    const my = (modeSel.value.match(/:(\d{4})/) || [])[1] || year;
+    year = cur.years[my].cands ? my : cur.years["2022"].cands ? "2022" : cur.years["2024"].cands ? "2024" : my; sortK = "ps"; sortDir = 1; side(); detail(); };
   s.onerror = () => { document.getElementById("side").innerHTML = `<div class="card empty">Could not load the data for this constituency.</div>`; };
   document.head.appendChild(s);
 }
@@ -267,7 +275,7 @@ function detail() {
     document.querySelectorAll("#vw button").forEach(b => b.onclick = () => { view = b.dataset.v; document.querySelectorAll("#vw button").forEach(x => x.classList.toggle("on", x === b)); table(); });
     document.getElementById("csv").onclick = csv;
   }
-  el.querySelectorAll(".tabs button[data-y]").forEach(b => b.onclick = () => { year = b.dataset.y; sortK = "ps"; sortDir = 1; detail(); });
+  el.querySelectorAll(".tabs button[data-y]").forEach(b => b.onclick = () => { year = b.dataset.y; sortK = "ps"; sortDir = 1; detail(); mapYear(year); });
 }
 const tv = d => d.totals.reduce((a, b) => a + b, 0);
 function tiles(d) {
