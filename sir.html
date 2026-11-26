@@ -3,17 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UP SIR Deletions</title>
+<title>UP SIR Draft vs Final</title>
 <link rel="stylesheet" href="common.css">
 <style>
 .wrap{padding:14px 16px;display:flex;flex-direction:column;gap:14px;max-width:1500px;margin:0 auto}
 .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ctl label{font-size:12px;color:var(--text-secondary)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.seg button{border:0;border-radius:0;background:var(--surface-1)}
-.seg button.on{background:var(--accent);color:#fff}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
-.mapgrid{display:grid;grid-template-columns:1fr 380px;gap:14px;height:640px}
+.mapgrid{display:grid;grid-template-columns:1fr 400px;gap:14px;height:660px}
 #mapwrap{position:relative;background:var(--surface-1);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
 #mapwrap .ctl{padding:10px 12px;border-bottom:1px solid var(--line)}
 svg#map{flex:1;width:100%;height:100%;display:block}
@@ -32,19 +29,12 @@ svg#map path.dist{fill:none;stroke:var(--text-secondary);stroke-width:1.1;pointe
 .acname{font-size:20px;font-weight:650;margin:0}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;margin-top:8px;font-variant-numeric:tabular-nums}
 .kv span:nth-child(odd){color:var(--text-secondary)}
-/* comparison table inside cards */
 table.cmp{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
 table.cmp th,table.cmp td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line)}
 table.cmp th:first-child,table.cmp td:first-child{text-align:left}
 table.cmp th{font-weight:600;color:var(--text-secondary)}
 table.cmp td.sw i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-/* rate bars: one bar per group, removal rate */
-.rate{display:grid;grid-template-columns:90px 1fr 120px;gap:5px 8px;align-items:center;font-size:12.5px}
-.rate .t{height:14px;position:relative}
-.rate .b{height:14px;border-radius:0 4px 4px 0}
-.rate .avg{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--text-secondary)}
-.rate .v{text-align:right;font-variant-numeric:tabular-nums}
-/* big table */
+table.cmp tr.sub td{color:var(--text-muted);font-size:11.5px}
 #tblwrap{overflow:auto;max-height:80vh;border:1px solid var(--line);border-radius:10px;background:var(--surface-1)}
 table.big{border-collapse:separate;border-spacing:0;font-size:12.5px;font-variant-numeric:tabular-nums;width:100%}
 table.big th{position:sticky;top:0;background:var(--surface-2);z-index:2;padding:7px 8px;text-align:right;cursor:pointer;white-space:nowrap;border-bottom:1px solid var(--line);font-weight:600}
@@ -54,48 +44,56 @@ table.big th.asc::after{content:" ▲";font-size:9px} table.big th.desc::after{c
 table.big td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 table.big tr:hover td{background:var(--surface-2)}
 table.big tr.sel td{background:var(--surface-2);font-weight:600}
-table.big td.neg{color:var(--text-muted)}
-.mini{display:flex;height:10px;width:90px;border-radius:3px;overflow:hidden;gap:1px}
-.mini i{display:block;height:100%}
+table.big td.neg{color:var(--s8)}
 @media (max-width:1000px){ .mapgrid{grid-template-columns:1fr;height:auto} #mapwrap{height:65vh} }
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>SIR deletions · Uttar Pradesh</h1>
-  <span class="sub">2024 GE final roll vs 2027 SSR draft roll · 403 assembly constituencies</span>
+  <h1>SIR 2026 · draft vs final roll</h1>
+  <span class="sub">Uttar Pradesh · draft 6 Jan 2026 → final 10 Apr 2026 · 403 assembly constituencies</span>
   <span class="sp"></span>
   <a href="index.html">← Booth atlas map</a>
   <button id="theme" title="Toggle light/dark">◐</button>
 </header>
 <div class="wrap">
-  <p class="note" style="margin:0">Removed voter = a voter on the 2024 final roll whose EPIC number is not in the same constituency's 2027 draft roll.</p>
   <div class="tiles" id="tiles"></div>
   <div class="grid2">
-    <div class="card"><h3>Removal rate by gender <small>removed ÷ 2024 voters in that group · dashed line = all voters</small></h3><div id="gRate"></div></div>
-    <div class="card"><h3>Removal rate by religion <small>removed ÷ 2024 voters in that group · religion estimated from names</small></h3><div id="rRate"></div></div>
-    <div class="card"><h3>Who was removed vs who was on the 2024 roll <small>share of each</small></h3><div id="mix"></div></div>
+    <div class="card"><h3>Gender <small>share of each list</small></h3><div id="gmix"></div></div>
+    <div class="card"><h3>Religion <small>share of each list · estimated from names</small></h3><div id="rmix"></div></div>
+    <div class="card"><h3>Deletions by code <small>printed on the deleted entry in the final roll</small></h3><div id="reasons"></div></div>
+    <div class="card"><h3>Age <small>share of each list</small></h3><div id="amix"></div></div>
   </div>
   <div class="mapgrid">
     <section id="mapwrap">
       <div class="ctl">
         <label for="mode">Shade by</label>
         <select id="mode">
-          <option value="rate">Removed % of 2024 voters</option>
-          <option value="n">Removed voters (count)</option>
-          <option value="fem">Women % of removed</option>
-          <option value="femx">Women: removal rate ÷ men's</option>
-          <option value="mus">Muslim % of removed</option>
-          <option value="musx">Muslims: removal rate ÷ Hindus'</option>
-          <option value="rM">Muslim removal rate %</option>
-          <option value="rH">Hindu removal rate %</option>
+          <optgroup label="Change">
+            <option value="netp">Net change % of draft</option>
+            <option value="addp">Added % of draft</option>
+            <option value="delp">Deleted % of draft</option>
+          </optgroup>
+          <optgroup label="Who was added">
+            <option value="addF">Women % of added</option>
+            <option value="addM">Muslim % of added</option>
+            <option value="addY">Age 18–29 % of added</option>
+          </optgroup>
+          <optgroup label="Who was deleted">
+            <option value="delF">Women % of deleted</option>
+            <option value="delM">Muslim % of deleted</option>
+          </optgroup>
+          <optgroup label="Roll composition change (points)">
+            <option value="dF">Women %: final − draft</option>
+            <option value="dM">Muslim %: final − draft</option>
+          </optgroup>
         </select>
         <select id="dist"><option value="">All districts</option></select>
       </div>
-      <svg id="map" role="img" aria-label="Map of SIR deletions by assembly constituency"></svg>
+      <svg id="map" role="img" aria-label="Map of SIR draft-to-final change by assembly constituency"></svg>
       <div id="key"></div>
     </section>
-    <aside id="side"><div class="card empty">Click a constituency on the map or a row in the table to see its deletion profile.</div></aside>
+    <aside id="side"><div class="card empty">Click a constituency on the map or a row in the table to see its draft → final change.</div></aside>
   </div>
   <div class="ctl">
     <input id="q" placeholder="Filter constituency / district…" style="width:240px">
@@ -104,14 +102,14 @@ table.big td.neg{color:var(--text-muted)}
   </div>
   <div id="tblwrap"><table class="big" id="tbl"></table></div>
   <p class="note">
-    <b>How this is computed.</b> Each roll is read once per constituency and counted by gender and estimated religion.
-    A voter is <b>removed</b> when their 2024 EPIC number is not found in the same constituency's 2027 roll (the s1d
-    release's match flag). Removal rate of a group = removed voters in the group ÷ 2024 voters in the group.
-    Voters who shifted to another constituency, or whose EPIC was mis-read in the scanned 2024 PDF, count as removed.
-    New in 2027 = 2027 voters − 2024 voters still present.<br>
-    Religion is estimated from the words of the voter's and relative's names with the same classifier for both years
-    (no caste-surname overrides, so totals differ slightly from the atlas). Gender and age in the 2024 roll come from OCR;
-    the ~0.2 % of 2024 records with unreadable gender are left out of the gender shares.
+    <b>How this is computed.</b> The final-roll PDFs reprint every draft entry and add an additions list ("परिवर्धन की सूची").
+    Entries removed after the draft are still printed but carry a deletion code; those are counted as <b>deleted</b> (codes as
+    printed: E = expired, S = shifted, R = repeated/duplicate; Q and 7 are printed codes whose meaning is not stated in the roll,
+    "7" is probably a mis-read letter). <b>Added</b> = entries in the additions list. <b>Final</b> = all entries minus deleted
+    (statewide 13,40,35,896 vs the official 13,39,84,792). <b>Corrected</b> = entries marked "#".
+    Each list is counted by gender, age and religion in one pass per constituency; religion is estimated from the words of the
+    voter's and relative's names with the same classifier for every list (no caste-surname overrides, so shares differ slightly
+    from the atlas). The draft itself already excluded about 2.89 crore pre-SIR voters; that earlier step is not in these rolls.
   </p>
 </div>
 <script src="common.js"></script>
@@ -119,79 +117,63 @@ table.big td.neg{color:var(--text-muted)}
 <script src="data/sir.js"></script>
 <script>
 const M = window.MAP, S = window.SIR, byN = Object.fromEntries(M.acs.map(a => [a.n, a]));
-const RL = [["H", "Hindu", "--s1"], ["M", "Muslim", "--s6"], ["S", "Sikh", "--s7"], ["C", "Christian", "--s8"], ["U", "Unknown", "--unk"]];
+const RL = [["H", "Hindu", "--s1"], ["M", "Muslim", "--s6"], ["S", "Sikh", "--s7"], ["C", "Christian", "--s8"]];
 const GL = [[0, "Men", "--s1"], [1, "Women", "--s5"], [2, "Third gender", "--s4"]];
+const LISTS = [["draft", "Draft"], ["add", "Added"], ["del", "Deleted"], ["final", "Final"]];
+const CODES = [["E", "E · expired (dead)"], ["S", "S · shifted"], ["R", "R · repeated / duplicate"], ["Q", "Q · code as printed"], ["7", "7 · unclear code"]];
 let sel = null;
 
-// per-AC derived numbers. removed = 2024 voters whose EPIC is not in the 2027 roll
-const relTot = gr => Object.fromEntries(RL.map(([k]) => [k, (gr[k] || [0, 0, 0, 0]).reduce((x, y) => x + y, 0)]));
+const relTot = gr => Object.fromEntries([...RL, ["U"]].map(([k]) => [k, (gr[k] || [0, 0, 0, 0]).reduce((x, y) => x + y, 0)]));
+const gShare = (o, i) => pct(o.g[i], o.g[0] + o.g[1] + o.g[2]);
+const rShare = (o, k) => { const r = relTot(o.gr); return pct(r[k], r.H + r.M + r.S + r.C); };
 function derive(d) {
-  const y24 = d.y24, y27 = d.y27, rem = d.rem;
-  const r24 = relTot(y24.gr);
-  const kept = y24.n - rem.n;
-  const o = { n24: y24.n, n27: y27.n, g24: y24.g, r24, kept, added: y27.n - kept,
-    n: rem.n, g: rem.g.slice(0, 3), r: relTot(rem.gr) };
-  o.rate = pct(o.n, o.n24);
-  const gsum = o.g[0] + o.g[1] + o.g[2];
-  o.fem = pct(o.g[1], gsum);
-  o.rM = pct(o.r.M, r24.M); o.rH = pct(o.r.H, r24.H);
-  o.rF = pct(o.g[1], y24.g[1]); o.rMale = pct(o.g[0], y24.g[0]);
-  const known = o.r.H + o.r.M + o.r.S + o.r.C;
-  o.mus = pct(o.r.M, known);
-  o.musx = o.rH > 0 && r24.M >= 500 ? o.rM / o.rH : null;
-  o.femx = o.rMale > 0 ? o.rF / o.rMale : null;
+  const o = { draft: d.draft, add: d.add, del: d.del, final: d.final, delr: d.delr, mod: d.mod };
+  o.nD = d.draft.n; o.nF = d.final.n; o.nA = d.add.n; o.nX = d.del.n; o.net = o.nF - o.nD;
+  o.netp = pct(o.net, o.nD); o.addp = pct(o.nA, o.nD); o.delp = pct(o.nX, o.nD);
+  o.addF = gShare(d.add, 1); o.delF = gShare(d.del, 1); o.addM = rShare(d.add, "M"); o.delM = rShare(d.del, "M");
+  o.addY = pct(d.add.a[0], d.add.a.slice(0, 4).reduce((x, y) => x + y, 0));
+  o.dF = gShare(d.final, 1) - gShare(d.draft, 1); o.dM = rShare(d.final, "M") - rShare(d.draft, "M");
+  if (d.del.n < 30) { o.delF = o.delM = null; }
   return o;
-}
-let D = {};
-function recompute() {
-  D = {}; for (const n in S) D[n] = derive(S[n]);
-  // statewide = sum of raw counts, then derive
-  const sum = { y24: blank(), y27: blank(), rem: blank() };
-  for (const n in S) for (const k of ["y24", "y27", "rem"]) add(sum[k], S[n][k]);
-  D.state = derive(sum);
 }
 function blank() { return { n: 0, g: [0, 0, 0, 0], a: [0, 0, 0, 0, 0], gr: {} }; }
 function add(t, s) { t.n += s.n; s.g.forEach((v, i) => t.g[i] += v); s.a.forEach((v, i) => t.a[i] += v);
   for (const k in s.gr) { t.gr[k] ??= [0, 0, 0, 0]; s.gr[k].forEach((v, i) => t.gr[k][i] += v); } }
+const D = {};
+{ const st = { draft: blank(), add: blank(), del: blank(), final: blank(), delr: {}, mod: 0 };
+  for (const n in S) { D[n] = derive(S[n]); for (const [k] of LISTS) add(st[k], S[n][k]);
+    for (const c in S[n].delr) st.delr[c] = (st.delr[c] || 0) + S[n].delr[c]; st.mod += S[n].mod; }
+  D.state = derive(st); }
 
-const sgn = x => (x < 0 ? "−" : "") + fmt(Math.abs(x));
+const sgn = x => (x > 0 ? "+" : x < 0 ? "−" : "") + fmt(Math.abs(x));
 const pp = x => x == null || !isFinite(x) ? "–" : p1(x);
-const xx = x => x == null || !isFinite(x) ? "–" : x.toFixed(2) + "×";
+const pts = x => x == null || !isFinite(x) ? "–" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2) + " pts";
+
+// ---------- shared blocks (statewide and side panel)
+function mixTable(el, d, rows, share, count) {
+  el.innerHTML = `<table class="cmp"><tr><th></th>${LISTS.map(l => `<th>${l[1]}</th>`).join("")}</tr>
+    ${rows.map(([k, l, c]) => `<tr><td class="sw"><i style="background:var(${c})"></i>${l}</td>${LISTS.map(([x]) =>
+      `<td data-tip="<b>${l} · ${x === "add" ? "added" : x === "del" ? "deleted" : x}</b>${fmt(count(d[x], k))} voters">${pp(share(d[x], k))}</td>`).join("")}</tr>`).join("")}
+    <tr class="sub"><td>Voters</td>${LISTS.map(([x]) => `<td>${fmt(d[x].n)}</td>`).join("")}</tr></table>`;
+}
+const gCount = (o, i) => o.g[i], rCount = (o, k) => relTot(o.gr)[k];
+const aShare = (o, i) => pct(o.a[i], o.a.slice(0, 4).reduce((x, y) => x + y, 0));
+function blocks(d, ids) {
+  mixTable(document.getElementById(ids[0]), d, GL, gShare, gCount);
+  mixTable(document.getElementById(ids[1]), d, RL, rShare, rCount);
+  hbars(document.getElementById(ids[2]), CODES.map(([c, l]) => [l, d.delr[c] || 0, "--s8"]), d.nX);
+  if (ids[3]) mixTable(document.getElementById(ids[3]), d, AGE.map((l, i) => [i, l, `--seq-${3 + i}`]), aShare, (o, i) => o.a[i]);
+}
 
 // ---------- statewide
-function tiles() {
-  const s = D.state;
-  document.getElementById("tiles").innerHTML = [
-    [fmt(s.n24), "Voters, 2024 final roll"], [fmt(s.n27), "Voters, 2027 draft roll"],
-    [fmt(s.n), `Removed: 2024 EPICs not in 2027 (${p1(s.rate)})`],
-    [fmt(s.added), "New in 2027 (not on 2024 roll)"],
-    [p1(s.fem), "Women among removed"], [p1(s.mus), "Muslims among removed"]]
-    .map(([b, t]) => `<div class="tile"><b>${b}</b><span>${t}</span></div>`).join("");
-}
-function rateBars(el, rows, avg) {
-  const max = Math.max(avg, ...rows.map(r => r[1]), 0.1);
-  el.innerHTML = `<div class="rate">${rows.map(([l, v, c, n, base]) => `
-    <div class="sec">${esc(l)}</div>
-    <div class="t" data-tip="<b>${esc(l)}</b>${sgn(n)} removed of ${fmt(base)} on the 2024 roll · ${pp(v)}">
-      <div class="b" style="width:${Math.max(0, 100 * v / max)}%;background:var(${c})"></div>
-      <div class="avg" style="left:${100 * avg / max}%"></div></div>
-    <div class="v">${pp(v)} <span class="muted">${sgn(n)}</span></div>`).join("")}</div>`;
-}
-function mixTable(el, s) {
-  const gs = s.g[0] + s.g[1] + s.g[2], g24 = s.g24[0] + s.g24[1] + s.g24[2];
-  const known = k => k.H + k.M + k.S + k.C;
-  const kr = known(s.r), k24 = known(s.r24);
-  el.innerHTML = `<table class="cmp"><tr><th></th><th>2024 roll</th><th>Removed</th><th>Removed (count)</th></tr>
-    ${GL.map(([i, l, c]) => `<tr><td class="sw"><i style="background:var(${c})"></i>${l}</td><td>${p1(pct(s.g24[i], g24))}</td><td>${p1(pct(s.g[i], gs))}</td><td>${sgn(s.g[i])}</td></tr>`).join("")}
-    ${RL.filter(r => r[0] !== "U").map(([k, l, c]) => `<tr><td class="sw"><i style="background:var(${c})"></i>${l}</td><td>${p1(pct(s.r24[k], k24))}</td><td>${p1(pct(s.r[k], kr))}</td><td>${sgn(s.r[k])}</td></tr>`).join("")}
-  </table><p class="note" style="margin:6px 0 0">Religion shares exclude names the classifier could not read.</p>`;
-}
 function statewide() {
   const s = D.state;
-  tiles();
-  rateBars(document.getElementById("gRate"), GL.slice(0, 2).map(([i, l, c]) => [l, pct(s.g[i], s.g24[i]), c, s.g[i], s.g24[i]]), s.rate);
-  rateBars(document.getElementById("rRate"), RL.slice(0, 4).map(([k, l, c]) => [l, pct(s.r[k], s.r24[k]), c, s.r[k], s.r24[k]]), s.rate);
-  mixTable(document.getElementById("mix"), s);
+  document.getElementById("tiles").innerHTML = [
+    [fmt(s.nD), "Voters, draft roll"], [fmt(s.nF), "Voters, final roll"], [sgn(s.net), `Net change (${pp(s.netp)})`],
+    [fmt(s.nA), `Added (${pp(s.addp)} of draft)`], [fmt(s.nX), `Deleted (${pp(s.delp)} of draft)`], [fmt(s.mod), "Entries corrected (#)"],
+    [pp(s.addF), "Women among added"], [pp(s.addM), "Muslims among added"]]
+    .map(([b, t]) => `<div class="tile"><b>${b}</b><span>${t}</span></div>`).join("");
+  blocks(s, ["gmix", "rmix", "reasons", "amix"]);
 }
 
 // ---------- map
@@ -205,7 +187,7 @@ const modeSel = document.getElementById("mode"), distSel = document.getElementBy
 [...new Set(M.acs.map(a => a.dist))].sort().forEach(d => distSel.add(new Option(d, d)));
 const SEQ = [1, 2, 3, 4, 5, 6, 7].map(i => `--seq-${i}`);
 const val = (n, m) => D[n] ? D[n][m] : null;
-const fmtV = (m, v) => v == null ? "–" : m === "n" ? fmt(Math.round(v)) : m.endsWith("x") ? xx(v) : pp(v);
+const fmtV = (m, v) => m === "dF" || m === "dM" ? pts(v) : pp(v);
 function paint() {
   const m = modeSel.value, dist = distSel.value;
   M.acs.forEach(a => paths[a.n].classList.toggle("dim", !!dist && a.dist !== dist));
@@ -213,10 +195,9 @@ function paint() {
   const br = [1, 2, 3, 4, 5, 6].map(i => vals[Math.floor(vals.length * i / 7)]);
   const cls = v => br.filter(b => v >= b).length;
   M.acs.forEach(a => { const v = val(a.n, m); paths[a.n].style.fill = v == null || !isFinite(v) ? "var(--surface-2)" : `var(${SEQ[cls(v)]})`; });
-  const short = v => m === "n" ? (v / 1000).toFixed(0) + "k" : m.endsWith("x") ? v.toFixed(2) : v.toFixed(1);
   document.getElementById("key").innerHTML = `<b>${esc(modeSel.selectedOptions[0].text)}</b> <span class="muted">· 7 equal-count groups</span>
     <div class="ramp">${SEQ.map(s => `<i style="background:var(${s})"></i>`).join("")}</div>
-    <div class="ends">${[vals[0], ...br].map(v => `<span>${short(v)}</span>`).join("")}</div>`;
+    <div class="ends">${[vals[0], ...br].map(v => `<span>${Math.abs(v) < 10 ? v.toFixed(1) : Math.round(v)}</span>`).join("")}</div>`;
 }
 modeSel.onchange = distSel.onchange = () => { paint(); renderTable(); };
 svg.addEventListener("mousemove", e => {
@@ -224,7 +205,7 @@ svg.addEventListener("mousemove", e => {
   const a = byN[p.dataset.n], d = D[a.n], m = modeSel.value;
   showTip(`<b>${a.n} · ${esc(a.name)}</b><span class="sec">${esc(a.dist)}</span>
     <div>${esc(modeSel.selectedOptions[0].text)}: <b style="display:inline">${fmtV(m, d[m])}</b></div>
-    <div>Removed ${sgn(d.n)} of ${fmt(d.n24)} (${pp(d.rate)})</div>`, e.clientX, e.clientY);
+    <div>Draft ${fmt(d.nD)} → final ${fmt(d.nF)} (${sgn(d.net)})</div><div>Added ${fmt(d.nA)} · deleted ${fmt(d.nX)}</div>`, e.clientX, e.clientY);
 });
 svg.addEventListener("mouseleave", hideTip);
 svg.addEventListener("click", e => { const p = e.target.closest("path.ac"); if (p) select(+p.dataset.n, true); });
@@ -238,18 +219,18 @@ function select(n, scroll) {
   document.getElementById("side").innerHTML = `
     <div class="card"><p class="acname">${n} · ${esc(a.name)}</p>
       <div class="kv"><span>District</span><span>${esc(a.dist)}</span>
-      <span>Voters 2024</span><span>${fmt(d.n24)}</span><span>Voters 2027</span><span>${fmt(d.n27)}</span>
-      <span>Removed</span><span>${fmt(d.n)} (${pp(d.rate)})</span>
-      <span>New in 2027</span><span>${fmt(d.added)}</span>
+      <span>Draft roll</span><span>${fmt(d.nD)}</span><span>Final roll</span><span>${fmt(d.nF)}</span>
+      <span>Net change</span><span>${sgn(d.net)} (${pp(d.netp)})</span>
+      <span>Added</span><span>${fmt(d.nA)} (${pp(d.addp)} of draft)</span>
+      <span>Deleted</span><span>${fmt(d.nX)} (${pp(d.delp)} of draft)</span>
+      <span>Corrected (#)</span><span>${fmt(d.mod)}</span>
       <span>Assembly 2022</span><span>${partyBadge(a.ae2022.party)} ${esc(a.ae2022.winner || "")}</span>
       <span>LS 2024 lead</span><span>${partyBadge(a.ls2024.leader)}</span></div></div>
-    <div class="card"><h3>Removal rate by gender </h3><div id="pg"></div></div>
-    <div class="card"><h3>Removal rate by religion </h3><div id="pr"></div></div>
-    <div class="card"><h3>Removed vs 2024 roll</h3><div id="pm"></div></div>
+    <div class="card"><h3>Gender <small>share of each list</small></h3><div id="pg"></div></div>
+    <div class="card"><h3>Religion <small>estimated</small></h3><div id="pr"></div></div>
+    <div class="card"><h3>Deletions by code</h3><div id="pd"></div></div>
     <a href="ac.html?ac=${n}">Booth-level page (2027 roll) →</a>`;
-  rateBars(document.getElementById("pg"), GL.slice(0, 2).map(([i, l, c]) => [l, pct(d.g[i], d.g24[i]), c, d.g[i], d.g24[i]]), d.rate);
-  rateBars(document.getElementById("pr"), RL.slice(0, 4).filter(([k]) => d.r24[k] >= 100).map(([k, l, c]) => [l, pct(d.r[k], d.r24[k]), c, d.r[k], d.r24[k]]), d.rate);
-  mixTable(document.getElementById("pm"), d);
+  blocks(d, ["pg", "pr", "pd"]);
   document.querySelectorAll("#tbl tr.sel").forEach(r => r.classList.remove("sel"));
   const row = document.querySelector(`#tbl tr[data-n="${n}"]`);
   if (row) { row.classList.add("sel"); if (scroll) { const w = document.getElementById("tblwrap"); w.scrollTop = row.offsetTop - w.clientHeight / 2; } }
@@ -258,15 +239,13 @@ function select(n, scroll) {
 // ---------- table
 const COLS = [
   ["n", "AC", r => r.ac, "l"], ["name", "Constituency", r => r.name, "l"], ["dist", "District", r => r.dist, "l"],
-  ["n24", "Voters 2024", r => r.d.n24], ["n27", "Voters 2027", r => r.d.n27],
-  ["rem", "Removed", r => r.d.n], ["rate", "Removed %", r => r.d.rate],
-  ["added", "New 2027", r => r.d.added],
-  ["fem", "Women % of removed", r => r.d.fem], ["rF", "Women removal %", r => r.d.rF], ["rMale", "Men removal %", r => r.d.rMale],
-  ["mix", "Removed: religion", r => r.d.mus, "l"],
-  ["mus", "Muslim % of removed", r => r.d.mus], ["rM", "Muslim removal %", r => r.d.rM], ["rH", "Hindu removal %", r => r.d.rH],
-  ["musx", "Muslim ÷ Hindu rate", r => r.d.musx],
+  ["nD", "Draft", r => r.d.nD], ["nF", "Final", r => r.d.nF], ["net", "Net change", r => r.d.net], ["netp", "Net %", r => r.d.netp],
+  ["nA", "Added", r => r.d.nA], ["addp", "Added %", r => r.d.addp], ["nX", "Deleted", r => r.d.nX], ["delp", "Deleted %", r => r.d.delp],
+  ["addF", "Women % of added", r => r.d.addF], ["addM", "Muslim % of added", r => r.d.addM], ["addY", "18–29 % of added", r => r.d.addY],
+  ["delF", "Women % of deleted", r => r.d.delF], ["delM", "Muslim % of deleted", r => r.d.delM],
+  ["dF", "Women % change", r => r.d.dF], ["dM", "Muslim % change", r => r.d.dM],
   ["ae", "AE 2022", r => r.ae, "l"], ["ls", "LS 2024", r => r.ls, "l"]];
-let sortK = "rate", sortDir = -1;
+let sortK = "netp", sortDir = -1;
 function rows() {
   const q = document.getElementById("q").value.trim().toLowerCase(), dist = distSel.value;
   return M.acs.filter(a => D[a.n] && (!dist || a.dist === dist) && (!q || `${a.n} ${a.name} ${a.dist}`.toLowerCase().includes(q)))
@@ -276,11 +255,9 @@ function cell(k, r) {
   const d = r.d;
   switch (k) {
     case "n": return r.ac; case "name": return `<a href="ac.html?ac=${r.ac}">${esc(r.name)}</a>`; case "dist": return esc(r.dist);
-    case "n24": case "n27": case "added": return fmt(d[k]);
-    case "rem": return sgn(d.n);
-    case "mix": { const t = RL.slice(0, 4).reduce((s, [k]) => s + Math.max(0, d.r[k]), 0);
-      return `<div class="mini" data-tip="<b>Removed voters by religion</b>${RL.slice(0, 4).map(([k, l]) => `${l}: ${sgn(d.r[k])}`).join("<br>")}">${RL.slice(0, 4).map(([k, , c]) => `<i style="flex:${Math.max(0, d.r[k]) / (t || 1)};background:var(${c})"></i>`).join("")}</div>`; }
-    case "musx": return xx(d.musx);
+    case "nD": case "nF": case "nA": case "nX": return fmt(d[k]);
+    case "net": return sgn(d.net);
+    case "dF": case "dM": return pts(d[k]);
     case "ae": return partyBadge(r.ae); case "ls": return partyBadge(r.ls);
     default: return pp(d[k]);
   }
@@ -293,7 +270,7 @@ function renderTable() {
   document.getElementById("tbl").innerHTML = `<thead><tr>${COLS.map(([k, l, , al]) =>
     `<th data-k="${k}" class="${al || ""} ${k === sortK ? (sortDir > 0 ? "asc" : "desc") : ""}">${l}</th>`).join("")}</tr></thead>
     <tbody>${rs.map(r => `<tr data-n="${r.ac}" class="${r.ac === sel ? "sel" : ""}">${COLS.map(([k, , , al]) =>
-      `<td class="${al || ""} ${(k === "rem" && r.d.n < 0) ? "neg" : ""}">${cell(k, r)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      `<td class="${al || ""} ${(k === "net" || k === "netp") && r.d.net < 0 ? "neg" : ""}">${cell(k, r)}</td>`).join("")}</tr>`).join("")}</tbody>`;
 }
 document.getElementById("tbl").addEventListener("click", e => {
   const th = e.target.closest("th");
@@ -302,19 +279,23 @@ document.getElementById("tbl").addEventListener("click", e => {
 });
 document.getElementById("q").oninput = renderTable;
 document.getElementById("csv").onclick = () => {
-  const hdr = ["AC", "Constituency", "District", "Voters 2024", "Voters 2027", "Removed (EPIC not in 2027)", "Removed %", "New 2027",
-    "Removed men", "Removed women", "Women % of removed", "Women removal %", "Men removal %",
-    "Removed Hindu", "Removed Muslim", "Removed Sikh", "Removed Christian", "Muslim % of removed", "Muslim removal %", "Hindu removal %", "AE 2022", "LS 2024"];
   const r2 = x => x == null || !isFinite(x) ? "" : Math.round(x * 100) / 100;
-  const lines = rows().map(r => { const d = r.d; return [r.ac, r.name, r.dist, d.n24, d.n27, d.n, r2(d.rate), d.added, d.g[0], d.g[1], r2(d.fem), r2(d.rF), r2(d.rMale),
-    d.r.H, d.r.M, d.r.S, d.r.C, r2(d.mus), r2(d.rM), r2(d.rH), r.ae, r.ls]; });
+  const rc = (o, k) => relTot(o.gr)[k];
+  const hdr = ["AC", "Constituency", "District", "Draft", "Final", "Net change", "Net %", "Added", "Added %", "Deleted", "Deleted %", "Corrected",
+    "Added men", "Added women", "Added Hindu", "Added Muslim", "Added 18-29",
+    "Deleted men", "Deleted women", "Deleted Hindu", "Deleted Muslim", ...CODES.map(c => "Deleted code " + c[0]),
+    "Women % draft", "Women % final", "Muslim % draft", "Muslim % final", "AE 2022", "LS 2024"];
+  const lines = rows().map(r => { const d = r.d; return [r.ac, r.name, r.dist, d.nD, d.nF, d.net, r2(d.netp), d.nA, r2(d.addp), d.nX, r2(d.delp), d.mod,
+    d.add.g[0], d.add.g[1], rc(d.add, "H"), rc(d.add, "M"), d.add.a[0],
+    d.del.g[0], d.del.g[1], rc(d.del, "H"), rc(d.del, "M"), ...CODES.map(c => d.delr[c[0]] || 0),
+    r2(gShare(d.draft, 1)), r2(gShare(d.final, 1)), r2(rShare(d.draft, "M")), r2(rShare(d.final, "M")), r.ae, r.ls]; });
   const csv = [hdr, ...lines].map(l => l.map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(",")).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
-  a.download = `up_sir_deletions.csv`; a.click();
+  a.download = "up_sir2026_draft_vs_final.csv"; a.click();
 };
 themeToggle(document.getElementById("theme"));
 addEventListener("themechange", () => sel && select(sel));
-recompute(); statewide(); paint(); renderTable();
+statewide(); paint(); renderTable();
 { const h = +(location.hash.match(/ac=(\d+)/) || [])[1]; if (byN[h]) select(h, true); }
 </script>
 </body>
