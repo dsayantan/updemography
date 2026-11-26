@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UP Form 20 Results</title>
+<link rel="stylesheet" href="common.css">
+<style>
+.wrap{padding:14px 16px;display:flex;flex-direction:column;gap:14px;max-width:1500px;margin:0 auto}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ctl label{font-size:12px;color:var(--text-secondary)}
+.mapgrid{display:grid;grid-template-columns:1fr 420px;gap:14px;height:620px}
+#mapwrap{position:relative;background:var(--surface-1);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+#mapwrap .ctl{padding:10px 12px;border-bottom:1px solid var(--line)}
+svg#map{flex:1;width:100%;height:100%;display:block}
+svg#map path.ac{stroke:var(--surface-1);stroke-width:.6;cursor:pointer;vector-effect:non-scaling-stroke}
+svg#map path.ac:hover{stroke:var(--text-primary);stroke-width:1.6}
+svg#map path.ac.sel{stroke:var(--text-primary);stroke-width:2.4}
+svg#map path.ac.dim{opacity:.25}
+svg#map path.dist{fill:none;stroke:var(--text-secondary);stroke-width:1.1;pointer-events:none;vector-effect:non-scaling-stroke;opacity:.7}
+#key{position:absolute;left:12px;bottom:12px;background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;max-width:calc(100% - 24px)}
+#key .ramp{display:flex;gap:2px;margin:5px 0 3px}
+#key .ramp i{width:34px;height:10px;display:block}
+#key .ends{display:flex;justify-content:space-between;color:var(--text-secondary);font-variant-numeric:tabular-nums;gap:2px}
+#key .ends span{width:34px;text-align:center;font-size:10.5px}
+#side{overflow:auto;display:flex;flex-direction:column;gap:12px}
+#side .empty{padding:30px 10px;text-align:center;color:var(--text-muted)}
+.acname{font-size:20px;font-weight:650;margin:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;margin-top:8px;font-variant-numeric:tabular-nums}
+.kv span:nth-child(odd){color:var(--text-secondary)}
+.notebox{font-size:13.5px;line-height:1.6}
+.notebox p{margin:0 0 8px}
+.st{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px;font-weight:600;border:1px solid var(--line)}
+.st.ok{background:color-mix(in srgb,var(--s3) 18%,transparent)} .st.scan{background:color-mix(in srgb,var(--s4) 22%,transparent)} .st.none{background:var(--surface-2)} .st.bad{background:color-mix(in srgb,var(--s8) 20%,transparent)}
+#detail{display:flex;flex-direction:column;gap:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.grid2 .card{min-width:0}
+.tscroll{overflow-x:auto;max-width:100%}
+table.corr{border-collapse:separate;border-spacing:2px;font-size:12px;font-variant-numeric:tabular-nums}
+table.corr th{font-weight:600;color:var(--text-secondary);padding:4px 6px;text-align:center;white-space:nowrap}
+table.corr th.l{text-align:left}
+table.corr td{padding:5px 6px;text-align:center;border-radius:4px;min-width:54px}
+table.corr td.l{text-align:left;white-space:nowrap;color:var(--text-secondary);background:none}
+.gm{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;align-items:center;font-size:12.5px}
+.gm .bars{display:flex;flex-direction:column;gap:3px}
+.gm .bar{display:grid;grid-template-columns:60px 1fr 44px;gap:6px;align-items:center}
+.gm .t{height:10px;background:var(--surface-2);border-radius:0 4px 4px 0;position:relative}
+.gm .t i{display:block;height:10px;border-radius:0 4px 4px 0}
+#tblwrap{overflow:auto;max-height:80vh;border:1px solid var(--line);border-radius:10px;background:var(--surface-1)}
+table.big{border-collapse:separate;border-spacing:0;font-size:12.5px;font-variant-numeric:tabular-nums;width:100%}
+table.big th{position:sticky;top:0;background:var(--surface-2);z-index:2;padding:7px 8px;text-align:right;cursor:pointer;white-space:nowrap;border-bottom:1px solid var(--line);font-weight:600}
+table.big th.l,table.big td.l{text-align:left}
+table.big th:hover{color:var(--accent)}
+table.big th.asc::after{content:" ▲";font-size:9px} table.big th.desc::after{content:" ▼";font-size:9px}
+table.big th.demo{background:color-mix(in srgb,var(--surface-2) 70%,var(--s1) 8%)}
+table.big td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+table.big td.nm{max-width:260px;overflow:hidden;text-overflow:ellipsis}
+table.big tr:hover td{background:var(--surface-2)}
+table.big tfoot td{font-weight:650;background:var(--surface-2);position:sticky;bottom:0}
+.msg{padding:18px;border:1px dashed var(--line);border-radius:10px;color:var(--text-secondary);background:var(--surface-1)}
+@media (max-width:1000px){ .mapgrid{grid-template-columns:1fr;height:auto} #mapwrap{height:auto}
+  svg#map{flex:none;height:auto;aspect-ratio:var(--ar,1.4)} #key{position:static;margin:0 12px 12px;max-width:none} #side{overflow:visible} }
+@media (max-width:600px){ .wrap{padding:12px} .grid2{grid-template-columns:1fr} #q{width:100%!important} }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Form 20 · booth results</h1>
+  <span class="sub">Assembly 2022 and Lok Sabha 2024, polling-station results with booth demographics</span>
+  <span class="sp"></span>
+  <a href="index.html">Booth atlas</a> <a href="sir.html">SIR 2026</a>
+  <button id="theme" title="Toggle light/dark">◐</button>
+</header>
+<div class="wrap">
+  <div class="mapgrid">
+    <section id="mapwrap">
+      <div class="ctl">
+        <label for="mode">Shade by</label>
+        <select id="mode">
+          <optgroup label="Form 20 available">
+            <option value="a:2022">2022 assembly</option><option value="a:2024" selected>2024 Lok Sabha</option>
+          </optgroup>
+          <optgroup label="Result (booth totals)">
+            <option value="w:2022">2022 winner</option><option value="w:2024">2024 segment leader</option>
+          </optgroup>
+          <optgroup label="How groups voted (estimated)">
+            <option value="g:2022:SP:muslim">SP support among Muslims, 2022</option>
+            <option value="g:2022:BJP:other">BJP support among non-Muslims, 2022</option>
+            <option value="g:2024:SP:muslim">SP support among Muslims, 2024</option>
+            <option value="g:2024:BJP:other">BJP support among non-Muslims, 2024</option>
+            <option value="r:2022:SP">SP share vs Muslim % (r), 2022</option>
+            <option value="r:2024:SP">SP share vs Muslim % (r), 2024</option>
+          </optgroup>
+        </select>
+        <select id="dist"><option value="">All districts</option></select>
+        <input id="search" list="aclist" placeholder="Find constituency…" style="width:180px">
+        <datalist id="aclist"></datalist>
+      </div>
+      <svg id="map" role="img" aria-label="Map of UP assembly constituencies by Form 20 data"></svg>
+      <div id="key"></div>
+    </section>
+    <aside id="side"><div class="card empty">Click a constituency to see its Form 20, how its booths voted and a short note.</div></aside>
+  </div>
+  <section id="detail"></section>
+  <p class="note">
+    <b>Data.</b> Form 20 (booth-wise results) as published by CEO UP for the 2022 assembly election (all 403 seats) and by the
+    district offices for the 2024 Lok Sabha election (converted where the PDF had a text layer; many were published only as
+    scanned images or were not found). Totals are booth (EVM) votes; postal ballots are not included.
+    <b>Demographics</b> of each polling station come from the 2024 final electoral roll (religion estimated from names, caste
+    from surnames, sex and age as printed). 2024 polling stations are the roll parts with the same number. 2022 stations were
+    renumbered before 2024, so each is placed on the 2024 parts by its position along the cumulative electorate; their
+    demographics are approximate.
+    <b>How groups voted</b> is inferred from booth-to-booth variation (ecological regression): if a party's share rises steadily
+    with the Muslim share of booths, extrapolating to all-Muslim and no-Muslim booths estimates its support in each group.
+    These are estimates, not survey results; they are shown only where Muslim share varies enough across booths. Caste
+    figures cover voters whose surname indicates caste; SC voters in particular are under-counted.
+  </p>
+</div>
+<script src="common.js"></script>
+<script src="data/map.js"></script>
+<script src="data/f20index.js"></script>
+<script>
+const M = window.MAP, X = window.F20X, byN = Object.fromEntries(M.acs.map(a => [a.n, a]));
+const OKST = s => ["EXACT", "OK-EVM", "OK~", "OK", "CHECK"].includes(s);
+const stClass = s => OKST(s) ? "ok" : s === "SCANNED" ? "scan" : s === "BAD" ? "bad" : "none";
+const stText = s => OKST(s) ? (s === "CHECK" ? "available (check)" : "available") : s === "SCANNED" ? "scanned image only" : s === "BAD" ? "conversion looks wrong" : "not found";
+const pcol = p => PARTY[p] || "#8a8a84";
+let sel = null, cur = null, year = "2022", view = "pct", sortK = "ps", sortDir = 1;
+
+// ---------- map
+const svg = document.getElementById("map"), NS = "http://www.w3.org/2000/svg";
+svg.setAttribute("viewBox", `0 0 ${M.w} ${M.h}`); svg.style.setProperty("--ar", M.w / M.h);
+const g = document.createElementNS(NS, "g"); svg.appendChild(g);
+const paths = {};
+M.acs.forEach(a => { const p = document.createElementNS(NS, "path"); p.setAttribute("d", a.d); p.setAttribute("class", "ac"); p.dataset.n = a.n; g.appendChild(p); paths[a.n] = p; });
+const dp = document.createElementNS(NS, "path"); dp.setAttribute("d", M.dist); dp.setAttribute("class", "dist"); g.appendChild(dp);
+const modeSel = document.getElementById("mode"), distSel = document.getElementById("dist");
+[...new Set(M.acs.map(a => a.dist))].sort().forEach(d => distSel.add(new Option(d, d)));
+document.getElementById("aclist").innerHTML = M.acs.map(a => `<option value="${a.n} ${esc(a.name)} (${esc(a.dist)})">`).join("");
+const SEQ = [1, 2, 3, 4, 5, 6, 7].map(i => `--seq-${i}`);
+function mval(n, m) {
+  const x = X[n], [t, y, p, k] = m.split(":");
+  if (!x || !x[y]) return null;
+  if (t === "g") { const gm = x[y].gm && x[y].gm[p]; return gm && gm.r2 >= 0.1 ? 100 * gm[k] : null; }
+  if (t === "r") { const r = x[y].mus_r && x[y].mus_r[p]; return r == null ? null : r; }
+}
+function paint() {
+  const m = modeSel.value, dist = distSel.value, key = document.getElementById("key");
+  M.acs.forEach(a => paths[a.n].classList.toggle("dim", !!dist && a.dist !== dist));
+  const [t, y] = m.split(":");
+  if (t === "a") {
+    const C = { ok: "var(--s3)", scan: "var(--s4)", bad: "var(--s8)", none: "var(--unk)" }, cnt = { ok: 0, scan: 0, bad: 0, none: 0 };
+    M.acs.forEach(a => { const c = stClass(X[a.n][y].st); cnt[c]++; paths[a.n].style.fill = C[c]; });
+    key.innerHTML = `<b>Form 20 ${y}</b><div class="legend"><span><i style="background:var(--s3)"></i>available ${cnt.ok}</span>
+      <span><i style="background:var(--s4)"></i>scanned only ${cnt.scan}</span><span><i style="background:var(--s8)"></i>conversion looks wrong ${cnt.bad}</span><span><i style="background:var(--unk)"></i>not found ${cnt.none}</span></div>`;
+    return;
+  }
+  if (t === "w") {
+    const cnt = {};
+    M.acs.forEach(a => { const w = X[a.n][y].w; paths[a.n].style.fill = w ? pcol(w) : "var(--surface-2)"; if (w) cnt[w] = (cnt[w] || 0) + 1; });
+    key.innerHTML = `<b>${esc(modeSel.selectedOptions[0].text)}</b> <span class="muted">· grey = no Form 20</span><div class="legend">${Object.entries(cnt).sort((a, b) => b[1] - a[1])
+      .map(([p, c]) => `<span><i style="background:${pcol(p)}"></i>${esc(p)} ${c}</span>`).join("")}</div>`;
+    return;
+  }
+  const vals = M.acs.map(a => mval(a.n, m)).filter(v => v != null).sort((a, b) => a - b);
+  const br = [1, 2, 3, 4, 5, 6].map(i => vals[Math.floor(vals.length * i / 7)]);
+  const cls = v => br.filter(b => v >= b).length;
+  M.acs.forEach(a => { const v = mval(a.n, m); paths[a.n].style.fill = v == null ? "var(--surface-2)" : `var(${SEQ[cls(v)]})`; });
+  const f = v => t === "r" ? v.toFixed(2) : Math.round(v);
+  key.innerHTML = `<b>${esc(modeSel.selectedOptions[0].text)}</b> <span class="muted">· ${vals.length} seats · grey = no estimate</span>
+    <div class="ramp">${SEQ.map(s => `<i style="background:var(${s})"></i>`).join("")}</div>
+    <div class="ends">${[vals[0], ...br].map(v => `<span>${v == null ? "" : f(v)}</span>`).join("")}</div>`;
+}
+modeSel.onchange = distSel.onchange = paint;
+svg.addEventListener("mousemove", e => {
+  const p = e.target.closest("path.ac"); if (!p) return hideTip();
+  const a = byN[p.dataset.n], x = X[a.n];
+  const line = y => x[y].w ? `${y}: ${partyBadge(x[y].w)} ${(100 * x[y].ws).toFixed(0)}% · margin ${fmt(x[y].m)}` : `${y}: <span class="muted">${stText(x[y].st)}</span>`;
+  const m = modeSel.value, v = m.startsWith("g") || m.startsWith("r") ? mval(a.n, m) : null;
+  showTip(`<b>${a.n} · ${esc(a.name)}</b><span class="sec">${esc(a.dist)}</span><div>${line("2022")}</div><div>${line("2024")}</div>
+    ${v != null ? `<div>${esc(modeSel.selectedOptions[0].text)}: <b style="display:inline">${m.startsWith("r") ? v.toFixed(2) : Math.round(v) + "%"}</b></div>` : ""}`, e.clientX, e.clientY);
+});
+svg.addEventListener("mouseleave", hideTip);
+svg.addEventListener("click", e => { const p = e.target.closest("path.ac"); if (p) select(+p.dataset.n); });
+document.getElementById("search").addEventListener("change", e => { const n = parseInt(e.target.value); if (byN[n]) select(n); });
+
+// ---------- load one AC
+function select(n) {
+  if (sel) paths[sel].classList.remove("sel");
+  sel = n; paths[n].classList.add("sel"); g.appendChild(paths[n]); g.appendChild(dp);
+  history.replaceState(null, "", "#ac=" + n);
+  document.getElementById("side").innerHTML = `<div class="card empty">Loading ${n} · ${esc(byN[n].name)}…</div>`;
+  const s = document.createElement("script"); s.src = `data/f20/${n}.js`;
+  s.onload = () => { cur = window.F20; s.remove(); if (cur.ac !== n) return;
+    year = cur.years["2022"].cands ? (year === "2024" && cur.years["2024"].cands ? "2024" : "2022") : "2024"; sortK = "ps"; sortDir = 1; side(); detail(); };
+  s.onerror = () => { document.getElementById("side").innerHTML = `<div class="card empty">Could not load the data for this constituency.</div>`; };
+  document.head.appendChild(s);
+}
+function side() {
+  const a = byN[cur.ac], ys = cur.years;
+  const yl = y => { const d = ys[y];
+    if (d.bad && d.bad.length) return `<span class="st bad">${stText("BAD")}</span>`;
+    return d.cands ? `${partyBadge(d.cands[d.totals.indexOf(Math.max(...d.totals))][1])} ${(100 * Math.max(...d.totals) / d.totals.reduce((p, q) => p + q, 0)).toFixed(1)}% · <span class="st ok">${stText(d.status)}</span>`
+      : `<span class="st ${stClass(d.status)}">${stText(d.status)}</span>`; };
+  const notes = ["2022", "2024"].filter(y => ys[y].note).map(y => `<p>${esc(ys[y].note)}</p>`).join("");
+  document.getElementById("side").innerHTML = `
+    <div class="card"><p class="acname">${cur.ac} · ${esc(cur.name)}</p>
+      <div class="kv"><span>District</span><span>${esc(cur.district)}</span><span>Lok Sabha seat</span><span>${esc(a.pc)}</span>
+      <span>Assembly 2022</span><span>${yl("2022")}</span><span>Lok Sabha 2024</span><span>${yl("2024")}</span></div></div>
+    <div class="card notebox"><h3>Note</h3>${notes || "<p>No Form 20 is available for this constituency.</p>"}${cur.swing ? `<p>${esc(cur.swing)}</p>` : ""}
+      <p class="note" style="margin:0">Group estimates come from booth-to-booth variation, not from surveys.</p></div>
+    <a href="#detail" onclick="document.getElementById('detail').scrollIntoView({behavior:'smooth'});return false">Form 20 and booth table ↓</a>`;
+}
+
+// ---------- detail
+const DEMO = [["mus", "Muslim %"], ["fem", "Women %"], ["y", "18–29 %"], ["GEN", "Upper caste %"], ["OBC", "OBC %"], ["SC", "SC %"], ["AMB", "Ambig. %"], ["UNK", "No caste %"]];
+function detail() {
+  const el = document.getElementById("detail"), ys = cur.years, d = ys[year];
+  const tabs = `<div class="tabs">${["2022", "2024"].map(y => `<button data-y="${y}" class="${y === year ? "on" : ""}">${y === "2022" ? "Assembly 2022" : "Lok Sabha 2024"}${ys[y].cands ? "" : " · no data"}</button>`).join("")}
+    <span class="sp" style="flex:1"></span></div>`;
+  if (!d.cands) {
+    el.innerHTML = `<h2 style="margin:0;font-size:18px">${cur.ac} · ${esc(cur.name)}</h2>${tabs}
+      <div class="msg"><b>No Form 20 for ${year === "2022" ? "the 2022 assembly election" : "the 2024 Lok Sabha election"} in this constituency.</b><br>
+      ${d.status === "SCANNED" ? "The district published it only as a scanned image, which has not been converted." : "The Form 20 could not be found on the CEO UP or district websites."}
+      ${d.detail ? `<br><span class="muted">${esc(d.detail)}</span>` : ""}${d.source ? `<br><a href="${esc(d.source)}" target="_blank" rel="noopener">Published PDF</a>` : ""}</div>`;
+  } else {
+    el.innerHTML = `<h2 style="margin:0;font-size:18px">${cur.ac} · ${esc(cur.name)} — ${esc(d.label)}</h2>${tabs}
+      ${d.bad && d.bad.length ? `<div class="msg"><b>This converted Form 20 looks wrong</b> — ${esc(d.bad.join("; "))}. The table is shown as converted, without analysis; check it against the published PDF.</div>` : ""}
+      <div class="tiles" id="tiles"></div>
+      <div class="grid2">
+        <div class="card"><h3>Candidates <small>booth (EVM) votes</small></h3><div id="cand"></div></div>
+        <div class="card"><h3>How groups voted <small>estimated from booth variation</small></h3><div id="gm"></div></div>
+      </div>
+      <div class="card"><h3>Vote share vs booth demographics <small>correlation r across booths · cell: r (change in vote share per +10 pts of the group)</small></h3>
+        <div class="tscroll" id="corr"></div>
+        <p class="note" style="margin:8px 0 0">Blue: the party does better in booths with more of that group; red: worse. |r| above 0.5 is a strong pattern. ${esc(d.how)}.</p></div>
+      <div class="ctl"><span class="tabs" id="vw"><button data-v="pct" class="${view === "pct" ? "on" : ""}">Vote %</button><button data-v="abs" class="${view === "abs" ? "on" : ""}">Votes</button></span>
+        <input id="q" placeholder="Filter polling station…" style="width:240px"><span class="sp" style="flex:1"></span><button id="csv">Download CSV</button></div>
+      <div id="tblwrap"><table class="big" id="tbl"></table></div>
+      ${d.notes && d.notes.length ? `<p class="note">Source notes: ${d.notes.map(esc).join(" · ")}</p>` : ""}`;
+    tiles(d); cands(d); goodman(d); corr(d); table();
+    document.getElementById("q").oninput = table;
+    document.querySelectorAll("#vw button").forEach(b => b.onclick = () => { view = b.dataset.v; document.querySelectorAll("#vw button").forEach(x => x.classList.toggle("on", x === b)); table(); });
+    document.getElementById("csv").onclick = csv;
+  }
+  el.querySelectorAll(".tabs button[data-y]").forEach(b => b.onclick = () => { year = b.dataset.y; sortK = "ps"; sortDir = 1; detail(); });
+}
+const tv = d => d.totals.reduce((a, b) => a + b, 0);
+function tiles(d) {
+  const T = tv(d), o = d.totals.map((v, i) => i).sort((a, b) => d.totals[b] - d.totals[a]);
+  const el = d.rows.reduce((s, r) => s + (r[7] || 0), 0), voted = d.rows.reduce((s, r) => s + (r[6] || 0), 0);
+  document.getElementById("tiles").innerHTML = [
+    [fmt(d.rows.length), "Polling stations"], [fmt(T), "Valid votes (booths)"],
+    [d.cands[o[0]][1], `${year === "2022" ? "Winner" : "Led segment"}: ${d.cands[o[0]][0]}`],
+    [fmt(d.totals[o[0]] - d.totals[o[1]]), `Margin over ${d.cands[o[1]][1]}`],
+    ...(el ? [[p1(pct(voted, el)), "Turnout (booths)"]] : []),
+    [fmt(d.rows.reduce((s, r) => s + r[5], 0)), "NOTA"]].map(([b, t]) => `<div class="tile"><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join("");
+}
+function cands(d) {
+  const T = tv(d), o = d.totals.map((v, i) => i).sort((a, b) => d.totals[b] - d.totals[a]);
+  const won = d.cands.map(() => 0);
+  d.rows.forEach(r => { const m = Math.max(...r[2]); if (m > 0) won[r[2].indexOf(m)]++; });
+  document.getElementById("cand").innerHTML = `<div class="hb">${o.slice(0, 8).map(i => `
+    <div class="l" title="${esc(d.cands[i][0])}">${esc(d.cands[i][0])} <span class="muted">${esc(d.cands[i][1])}</span></div>
+    <div class="t" data-tip="<b>${esc(d.cands[i][0])} (${esc(d.cands[i][1])})</b>${fmt(d.totals[i])} votes · ${p1(pct(d.totals[i], T))}<br>led in ${won[i]} booths">
+      <div class="b" style="width:${100 * d.totals[i] / d.totals[o[0]]}%;background:${pcol(d.cands[i][1])}"></div></div>
+    <div class="v">${p1(pct(d.totals[i], T))}</div>`).join("")}</div>`;
+}
+function goodman(d) {
+  const el = document.getElementById("gm"), an = d.an;
+  if (!an) { el.innerHTML = `<p class="muted">${d.bad && d.bad.length ? "Not estimated: this Form 20 failed the checks." : "Too few booths could be matched to the roll."}</p>`; return; }
+  const rows = an.parties.filter(p => p.goodman && p.goodman.r2 >= 0.1);
+  if (an.mus_sd >= 0.04 && !rows.length) { el.innerHTML = `<p class="muted">Vote shares do not move with the Muslim share of booths clearly enough here (all fits R² below 0.1), so support by religion is not estimated.</p>`; return; }
+  if (!rows.length || an.mus_sd < 0.04) {
+    el.innerHTML = `<p class="muted">Muslim share hardly varies between booths here (average ${p1(100 * an.mus_mean)}), so support by religion cannot be estimated from booth results.</p>`; return; }
+  el.innerHTML = `<div class="gm">${rows.map(p => `<div><b>${esc(p.party)}</b><br><span class="muted" style="font-size:11.5px">fit R² ${p.goodman.r2.toFixed(2)}</span></div>
+    <div class="bars">${[["Muslim", p.goodman.muslim], ["Others", p.goodman.other]].map(([l, v]) => `<div class="bar"><span class="sec">${l}</span>
+      <div class="t" data-tip="<b>${esc(p.party)} among ${l === "Others" ? "non-Muslim" : "Muslim"} voters</b>about ${Math.round(100 * v)}% (estimate)"><i style="width:${100 * v}%;background:${pcol(p.party)}"></i></div>
+      <span style="text-align:right">${Math.round(100 * v)}%</span></div>`).join("")}</div>`).join("")}</div>
+    <p class="note" style="margin:8px 0 0">Average Muslim share of booths ${p1(100 * an.mus_mean)}. Shown only where the fit R² is at least 0.1; values are clipped to 0–100 %.</p>`;
+}
+function corr(d) {
+  const el = document.getElementById("corr"), an = d.an;
+  if (!an) { el.innerHTML = `<p class="muted">${d.bad && d.bad.length ? "Not computed: this Form 20 failed the checks." : "Not enough matched booths."}</p>`; return; }
+  const vars = an.vars.filter(([k]) => an.parties.some(p => p.r[k]));
+  const cell = v => { if (!v) return `<td>–</td>`; const [r, s0, sd] = v, s = sd >= 3 ? s0 : null, a = Math.min(Math.abs(r), 1);
+    const col = r >= 0 ? "var(--s1)" : "var(--s8)";
+    return `<td style="background:color-mix(in srgb,${col} ${Math.round(a * 70)}%,var(--surface-2));color:${a > 0.55 ? "#fff" : "var(--text-primary)"}" data-tip="r = ${r.toFixed(2)}<br>${s == null ? `the group varies little between booths (sd ${sd.toFixed(1)} pts)` : `${s >= 0 ? "+" : ""}${s.toFixed(1)} pts vote share per +10 pts of the group`}">${r.toFixed(2)}<br><span style="font-size:10.5px;opacity:.85">${s == null ? "·" : (s >= 0 ? "+" : "") + s.toFixed(1)}</span></td>`; };
+  el.innerHTML = `<table class="corr"><tr><th class="l"></th>${vars.map(([, l]) => `<th>${esc(l.replace(" (unspecified)", "*"))}</th>`).join("")}</tr>
+    ${an.parties.map(p => `<tr><td class="l">${partyBadge(p.party)} ${(100 * p.share).toFixed(0)}%</td>${vars.map(([k]) => cell(p.r[k])).join("")}</tr>`).join("")}</table>`;
+}
+// booth table. row: [ps, name, votes[], valid, rej, nota, total, electors, female voters, demo[8], [topcaste, pct]]
+function table() {
+  const d = cur.years[year], q = (document.getElementById("q").value || "").toLowerCase();
+  const o = d.totals.map((v, i) => i).sort((a, b) => d.totals[b] - d.totals[a]);
+  const shown = o.slice(0, Math.min(5, o.length)), rest = o.slice(shown.length);
+  const hasE = d.rows.some(r => r[7]);
+  const cols = [["ps", "PS", r => isNaN(+r[0]) ? r[0] : +r[0], "l"], ["nm", "Polling station", r => r[1], "l nm"],
+    ...shown.map(i => ["c" + i, d.cands[i][1] + " · " + d.cands[i][0].split(" ")[0], r => view === "pct" ? pct(r[2][i], r[3]) : r[2][i]]),
+    ...(rest.length ? [["oth", "Others", r => { const v = rest.reduce((s, i) => s + r[2][i], 0); return view === "pct" ? pct(v, r[3]) : v; }]] : []),
+    ["win", "Lead", r => { const m = Math.max(...r[2]); return m ? d.cands[r[2].indexOf(m)][1] : ""; }, "l"],
+    ["valid", "Valid", r => r[3]], ["nota", "NOTA", r => r[5]],
+    ...(hasE ? [["to", "Turnout %", r => r[7] ? pct(r[6], r[7]) : null]] : []),
+    ...DEMO.map(([k, l], j) => ["d" + j, l, r => r[9] ? r[9][j] : null, "demo"]),
+    ["kc", "Largest caste", r => r[10] ? r[10][0] : "", "l demo"]];
+  let rows = d.rows.filter(r => !q || `${r[0]} ${r[1]} ${r[10] ? r[10][0] : ""}`.toLowerCase().includes(q));
+  const col = cols.find(c => c[0] === sortK) || cols[0];
+  rows = rows.slice().sort((a, b) => { const x = col[2](a), y = col[2](b); if (x == null) return 1; if (y == null) return -1;
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * sortDir; });
+  const fv = (k, v) => v == null ? "–" : typeof v === "string" ? esc(v) : (k.startsWith("c") || k === "oth") && view === "pct" || k === "to" ? p1(v) : k.startsWith("d") ? v.toFixed(1) : fmt(v);
+  const T = tv(d);
+  document.getElementById("tbl").innerHTML = `<thead><tr>${cols.map(([k, l, , c]) => `<th data-k="${k}" class="${c || ""} ${k === sortK ? (sortDir > 0 ? "asc" : "desc") : ""}">${esc(l)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(r => `<tr>${cols.map(([k, , f, c]) => k === "win" ? `<td class="l">${partyBadge(f(r))}</td>`
+      : `<td class="${c || ""}" ${k === "nm" ? `title="${esc(r[1])}"` : ""}>${fv(k, f(r))}</td>`).join("")}</tr>`).join("")}</tbody>
+    <tfoot><tr><td class="l">All</td><td class="l">${fmt(d.rows.length)} stations</td>${shown.map(i => `<td>${view === "pct" ? p1(pct(d.totals[i], T)) : fmt(d.totals[i])}</td>`).join("")}
+      ${rest.length ? `<td>${view === "pct" ? p1(pct(rest.reduce((s, i) => s + d.totals[i], 0), T)) : fmt(rest.reduce((s, i) => s + d.totals[i], 0))}</td>` : ""}
+      <td></td><td>${fmt(T)}</td><td>${fmt(d.rows.reduce((s, r) => s + r[5], 0))}</td>${hasE ? "<td></td>" : ""}${DEMO.map(() => "<td></td>").join("")}<td></td></tr></tfoot>`;
+  document.querySelectorAll("#tbl th").forEach(th => th.onclick = () => { const k = th.dataset.k;
+    if (k === sortK) sortDir = -sortDir; else { sortK = k; sortDir = ["ps", "nm", "win", "kc"].includes(k) ? 1 : -1; } table(); });
+}
+function csv() {
+  const d = cur.years[year];
+  const hdr = ["PS", "Polling station", ...d.cands.map(c => `${c[0]} (${c[1]})`), "Valid", "Rejected", "NOTA", "Total", "Electors", ...DEMO.map(x => x[1]), "Largest caste", "Largest caste %"];
+  const lines = d.rows.map(r => [r[0], r[1], ...r[2], r[3], r[4], r[5], r[6], r[7] ?? "", ...(r[9] || DEMO.map(() => "")), r[10] ? r[10][0] : "", r[10] ? r[10][1] : ""]);
+  const s = [hdr, ...lines].map(l => l.map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + s], { type: "text/csv" }));
+  a.download = `form20_${cur.ac}_${cur.name.replace(/\W+/g, "_")}_${year}.csv`; a.click();
+}
+themeToggle(document.getElementById("theme"));
+addEventListener("themechange", () => { if (cur) { side(); detail(); } });
+paint();
+{ const h = +(location.hash.match(/ac=(\d+)/) || [])[1]; if (byN[h]) select(h); }
+</script>
+</body>
+</html>
