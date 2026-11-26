@@ -86,11 +86,11 @@ table.big tfoot td{font-weight:650;background:var(--surface-2);position:sticky;b
       <div class="ctl">
         <label for="mode">Shade by</label>
         <select id="mode">
-          <optgroup label="Form 20 available">
-            <option value="a:2022">2022 assembly</option><option value="a:2024" selected>2024 Lok Sabha</option>
+          <optgroup label="Election results">
+            <option value="w:2022" selected>Assembly 2022 winner</option><option value="w:2024">Lok Sabha 2024 leader in segment</option>
           </optgroup>
-          <optgroup label="Result (booth totals)">
-            <option value="w:2022">2022 winner</option><option value="w:2024">2024 segment leader</option>
+          <optgroup label="Form 20 available">
+            <option value="a:2022">2022 assembly</option><option value="a:2024">2024 Lok Sabha</option>
           </optgroup>
           <optgroup label="How groups voted (estimated)">
             <option value="g:2022:SP:muslim">SP support among Muslims, 2022</option>
@@ -160,6 +160,7 @@ function mval(n, m) {
   if (t === "g") { const gm = x[y].gm && x[y].gm[p]; return gm && gm.r2 >= 0.1 ? 100 * gm[k] : null; }
   if (t === "r") { const r = x[y].mus_r && x[y].mus_r[p]; return r == null ? null : r; }
 }
+const official = (a, y) => y === "2022" ? a.ae2022.party : a.ls2024.leader;
 function paint() {
   const m = modeSel.value, dist = distSel.value, key = document.getElementById("key");
   M.acs.forEach(a => paths[a.n].classList.toggle("dim", !!dist && a.dist !== dist));
@@ -173,8 +174,8 @@ function paint() {
   }
   if (t === "w") {
     const cnt = {};
-    M.acs.forEach(a => { const w = X[a.n][y].w; paths[a.n].style.fill = w ? pcol(w) : "var(--surface-2)"; if (w) cnt[w] = (cnt[w] || 0) + 1; });
-    key.innerHTML = `<b>${esc(modeSel.selectedOptions[0].text)}</b> <span class="muted">· grey = no Form 20</span><div class="legend">${Object.entries(cnt).sort((a, b) => b[1] - a[1])
+    M.acs.forEach(a => { const w = official(a, y); paths[a.n].style.fill = w ? pcol(w) : "var(--surface-2)"; if (w) cnt[w] = (cnt[w] || 0) + 1; });
+    key.innerHTML = `<b>${esc(modeSel.selectedOptions[0].text)}</b> <span class="muted">· official result</span><div class="legend">${Object.entries(cnt).sort((a, b) => b[1] - a[1])
       .map(([p, c]) => `<span><i style="background:${pcol(p)}"></i>${esc(p)} ${c}</span>`).join("")}</div>`;
     return;
   }
@@ -191,7 +192,7 @@ modeSel.onchange = distSel.onchange = paint;
 svg.addEventListener("mousemove", e => {
   const p = e.target.closest("path.ac"); if (!p) return hideTip();
   const a = byN[p.dataset.n], x = X[a.n];
-  const line = y => x[y].w ? `${y}: ${partyBadge(x[y].w)} ${(100 * x[y].ws).toFixed(0)}% · margin ${fmt(x[y].m)}` : `${y}: <span class="muted">${stText(x[y].st)}</span>`;
+  const line = y => `${y}: ${partyBadge(official(a, y))} ` + (x[y].w ? `${(100 * x[y].ws).toFixed(0)}% · margin ${fmt(x[y].m)}` : `<span class="muted">${esc(L("booth data", "बूथ डेटा"))}: ${stText(x[y].st)}</span>`);
   const m = modeSel.value, v = m.startsWith("g") || m.startsWith("r") ? mval(a.n, m) : null;
   showTip(`<b>${a.n} · ${esc(a.name)}</b><span class="sec">${esc(a.dist)}</span><div>${line("2022")}</div><div>${line("2024")}</div>
     ${v != null ? `<div>${esc(modeSel.selectedOptions[0].text)}: <b style="display:inline">${m.startsWith("r") ? v.toFixed(2) : Math.round(v) + "%"}</b></div>` : ""}`, e.clientX, e.clientY);
@@ -215,14 +216,20 @@ function select(n) {
 function side() {
   const a = byN[cur.ac], ys = cur.years;
   const yl = y => { const d = ys[y];
-    if (d.bad && d.bad.length) return `<span class="st bad">${stText("BAD")}</span>`;
+    if (d.bad && d.bad.length) return `${partyBadge(official(a, y))} <span class="st bad">${stText("BAD")}</span>`;
     return d.cands ? `${partyBadge(d.cands[d.totals.indexOf(Math.max(...d.totals))][1])} ${(100 * Math.max(...d.totals) / d.totals.reduce((p, q) => p + q, 0)).toFixed(1)}% · <span class="st ok">${stText(d.status)}</span>`
-      : `<span class="st ${stClass(d.status)}">${stText(d.status)}</span>`; };
+      : `${partyBadge(official(a, y))} <span class="st ${stClass(d.status)}">${stText(d.status)}</span>`; };
+  const why = y => ys[y].status === "SCANNED" ? L("published only as a scanned image", "केवल स्कैन छवि के रूप में प्रकाशित")
+    : ys[y].bad && ys[y].bad.length ? L("the converted file looks wrong", "परिवर्तित फ़ाइल गलत लगती है") : L("Form 20 not found", "फ़ॉर्म 20 नहीं मिला");
+  const yn = y => y === "2022" ? L("the 2022 assembly election", "2022 विधानसभा चुनाव") : L("the 2024 Lok Sabha election", "2024 लोकसभा चुनाव");
+  const miss = ["2022", "2024"].filter(y => !ys[y].cands || (ys[y].bad && ys[y].bad.length));
+  const missBox = miss.length ? `<div class="msg notr" style="padding:10px 12px">${miss.map(y => `<div><b>${L("Booth-level data not available", "बूथ-स्तरीय डेटा उपलब्ध नहीं")}</b> ${L("for", "—")} ${yn(y)}: ${why(y)}.</div>`).join("")}</div>` : "";
   const notes = ["2022", "2024"].filter(y => ys[y].note).map(y => `<p class="notr">${esc(L(ys[y].note, ys[y].note_hi || ys[y].note))}</p>`).join("");
   document.getElementById("side").innerHTML = `
     <div class="card"><p class="acname">${cur.ac} · ${esc(cur.name)}</p>
       <div class="kv"><span>District</span><span>${esc(cur.district)}</span><span>Lok Sabha seat</span><span>${esc(a.pc)}</span>
       <span>Assembly 2022</span><span>${yl("2022")}</span><span>Lok Sabha 2024</span><span>${yl("2024")}</span></div></div>
+    ${missBox}
     <div class="card notebox"><h3>Note</h3>${notes || "<p>No Form 20 is available for this constituency.</p>"}${cur.swing ? `<p class="notr">${esc(L(cur.swing, cur.swing_hi || cur.swing))}</p>` : ""}
       <p class="note" style="margin:0">Group estimates come from booth-to-booth variation, not from surveys.</p></div>
     <a href="#detail" onclick="document.getElementById('detail').scrollIntoView({behavior:'smooth'});return false">Form 20 and booth table ↓</a>`;
