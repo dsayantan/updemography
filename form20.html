@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UP Form 20 Results</title>
+<title>Booth-wise Voting Trends</title>
 <link rel="stylesheet" href="common.css">
+<script src="data/hiterms.js"></script>
+<script src="i18n.js"></script>
 <style>
 .wrap{padding:14px 16px;display:flex;flex-direction:column;gap:14px;max-width:1500px;margin:0 auto}
 .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -63,17 +65,22 @@ table.big tfoot td{font-weight:650;background:var(--surface-2);position:sticky;b
 @media (max-width:1000px){ .mapgrid{grid-template-columns:1fr;height:auto} #mapwrap{height:auto}
   svg#map{flex:none;height:auto;aspect-ratio:var(--ar,1.4)} #key{position:static;margin:0 12px 12px;max-width:none} #side{overflow:visible} }
 @media (max-width:600px){ .wrap{padding:12px} .grid2{grid-template-columns:1fr} #q{width:100%!important} }
+
+.about{margin:0;font-size:13px;color:var(--text-secondary);background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.about b{color:var(--text-primary)}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>Form 20 · booth results</h1>
-  <span class="sub">Assembly 2022 and Lok Sabha 2024, polling-station results with booth demographics</span>
+  <h1>Booth-wise Voting Trends</h1>
+  <span class="sub">Assembly 2022 and Lok Sabha 2024 polling-station results with booth demographics</span>
   <span class="sp"></span>
   <a href="index.html">Booth atlas</a> <a href="sir.html">SIR 2026</a>
   <button id="theme" title="Toggle light/dark">◐</button>
 </header>
 <div class="wrap">
+  <p class="about en-only"><b>What this page shows:</b> the official booth-by-booth results (Form 20) of the 2022 assembly and 2024 Lok Sabha elections, joined with each booth's voter profile from the electoral roll. For every constituency you get the full polling-station table, how each party's vote rises or falls with the share of Muslims, caste groups, women and young voters, estimated support among Muslim and other voters, and a short note. Where no Form 20 is available, the page says why.</p>
+  <p class="about hi-only"><b>यह पेज क्या दिखाता है:</b> 2022 विधानसभा और 2024 लोकसभा चुनावों के आधिकारिक बूथवार परिणाम (फ़ॉर्म 20), मतदाता सूची से हर बूथ की मतदाता प्रोफ़ाइल के साथ। हर क्षेत्र के लिए पूरी मतदान-केंद्र तालिका, मुस्लिम, जाति समूहों, महिलाओं और युवा मतदाताओं के हिस्से के साथ हर पार्टी का वोट कैसे बढ़ता-घटता है, मुस्लिम और अन्य मतदाताओं में अनुमानित समर्थन, और एक संक्षिप्त टिप्पणी। जहाँ फ़ॉर्म 20 उपलब्ध नहीं है, वहाँ कारण बताया गया है।</p>
   <div class="mapgrid">
     <section id="mapwrap">
       <div class="ctl">
@@ -104,7 +111,14 @@ table.big tfoot td{font-weight:650;background:var(--surface-2);position:sticky;b
     <aside id="side"><div class="card empty">Click a constituency to see its Form 20, how its booths voted and a short note.</div></aside>
   </div>
   <section id="detail"></section>
-  <p class="note">
+  <p class="note hi-only"><b>डेटा।</b> 2022 विधानसभा चुनाव (सभी 403 सीटें) के लिए सीईओ यूपी और 2024 लोकसभा चुनाव के लिए ज़िला कार्यालयों द्वारा प्रकाशित फ़ॉर्म 20 (बूथवार परिणाम);
+    जहाँ PDF में टेक्स्ट था वहाँ परिवर्तित किया गया, कई केवल स्कैन छवि के रूप में प्रकाशित हुए या नहीं मिले। योग बूथ (ईवीएम) वोटों के हैं; डाक मतपत्र शामिल नहीं हैं।
+    हर मतदान केंद्र की <b>जनसांख्यिकी</b> 2024 की अंतिम मतदाता सूची से है (धर्म नामों से, जाति उपनामों से अनुमानित; लिंग और आयु जैसे छपे)। 2024 के मतदान केंद्र उसी संख्या वाले सूची भाग हैं।
+    2022 के केंद्रों की संख्या 2024 से पहले बदली गई थी, इसलिए उन्हें संचयी मतदाता क्रम में स्थिति के आधार पर 2024 भागों पर रखा गया; उनकी जनसांख्यिकी अनुमानित है।
+    <b>समूहों ने कैसे वोट दिया</b> बूथों के बीच के अंतर से निकाला गया है (इकोलॉजिकल रिग्रेशन): यदि किसी पार्टी का हिस्सा बूथों के मुस्लिम हिस्से के साथ लगातार बढ़ता है, तो पूर्ण-मुस्लिम और शून्य-मुस्लिम बूथों तक विस्तार
+    से हर समूह में उसके समर्थन का अनुमान मिलता है। ये अनुमान हैं, सर्वेक्षण नहीं; केवल वहीं दिखाए गए हैं जहाँ बूथों में मुस्लिम हिस्सा पर्याप्त बदलता है। जाति आँकड़े केवल उन मतदाताओं के हैं
+    जिनके उपनाम से जाति पता चलती है; अनुसूचित जाति की गिनती विशेष रूप से कम है।</p>
+  <p class="note en-only">
     <b>Data.</b> Form 20 (booth-wise results) as published by CEO UP for the 2022 assembly election (all 403 seats) and by the
     district offices for the 2024 Lok Sabha election (converted where the PDF had a text layer; many were published only as
     scanned images or were not found). Totals are booth (EVM) votes; postal ballots are not included.
@@ -204,12 +218,12 @@ function side() {
     if (d.bad && d.bad.length) return `<span class="st bad">${stText("BAD")}</span>`;
     return d.cands ? `${partyBadge(d.cands[d.totals.indexOf(Math.max(...d.totals))][1])} ${(100 * Math.max(...d.totals) / d.totals.reduce((p, q) => p + q, 0)).toFixed(1)}% · <span class="st ok">${stText(d.status)}</span>`
       : `<span class="st ${stClass(d.status)}">${stText(d.status)}</span>`; };
-  const notes = ["2022", "2024"].filter(y => ys[y].note).map(y => `<p>${esc(ys[y].note)}</p>`).join("");
+  const notes = ["2022", "2024"].filter(y => ys[y].note).map(y => `<p class="notr">${esc(L(ys[y].note, ys[y].note_hi || ys[y].note))}</p>`).join("");
   document.getElementById("side").innerHTML = `
     <div class="card"><p class="acname">${cur.ac} · ${esc(cur.name)}</p>
       <div class="kv"><span>District</span><span>${esc(cur.district)}</span><span>Lok Sabha seat</span><span>${esc(a.pc)}</span>
       <span>Assembly 2022</span><span>${yl("2022")}</span><span>Lok Sabha 2024</span><span>${yl("2024")}</span></div></div>
-    <div class="card notebox"><h3>Note</h3>${notes || "<p>No Form 20 is available for this constituency.</p>"}${cur.swing ? `<p>${esc(cur.swing)}</p>` : ""}
+    <div class="card notebox"><h3>Note</h3>${notes || "<p>No Form 20 is available for this constituency.</p>"}${cur.swing ? `<p class="notr">${esc(L(cur.swing, cur.swing_hi || cur.swing))}</p>` : ""}
       <p class="note" style="margin:0">Group estimates come from booth-to-booth variation, not from surveys.</p></div>
     <a href="#detail" onclick="document.getElementById('detail').scrollIntoView({behavior:'smooth'});return false">Form 20 and booth table ↓</a>`;
 }
@@ -222,12 +236,12 @@ function detail() {
     <span class="sp" style="flex:1"></span></div>`;
   if (!d.cands) {
     el.innerHTML = `<h2 style="margin:0;font-size:18px">${cur.ac} · ${esc(cur.name)}</h2>${tabs}
-      <div class="msg"><b>No Form 20 for ${year === "2022" ? "the 2022 assembly election" : "the 2024 Lok Sabha election"} in this constituency.</b><br>
+      <div class="msg"><b class="notr">${year === "2022" ? L("No Form 20 for the 2022 assembly election in this constituency.", "इस क्षेत्र में 2022 विधानसभा चुनाव का फ़ॉर्म 20 नहीं है।") : L("No Form 20 for the 2024 Lok Sabha election in this constituency.", "इस क्षेत्र में 2024 लोकसभा चुनाव का फ़ॉर्म 20 नहीं है।")}</b><br>
       ${d.status === "SCANNED" ? "The district published it only as a scanned image, which has not been converted." : "The Form 20 could not be found on the CEO UP or district websites."}
       ${d.detail ? `<br><span class="muted">${esc(d.detail)}</span>` : ""}${d.source ? `<br><a href="${esc(d.source)}" target="_blank" rel="noopener">Published PDF</a>` : ""}</div>`;
   } else {
-    el.innerHTML = `<h2 style="margin:0;font-size:18px">${cur.ac} · ${esc(cur.name)} — ${esc(d.label)}</h2>${tabs}
-      ${d.bad && d.bad.length ? `<div class="msg"><b>This converted Form 20 looks wrong</b> — ${esc(d.bad.join("; "))}. The table is shown as converted, without analysis; check it against the published PDF.</div>` : ""}
+    el.innerHTML = `<h2 style="margin:0;font-size:18px">${cur.ac} · ${esc(acName(byN[cur.ac]))} — <span class="notr">${esc(HI ? (cur.ac && d.label.startsWith("Assembly") ? "विधानसभा 2022" : "लोकसभा 2024 (" + pcName(byN[cur.ac].pc) + " सीट)") : d.label)}</span></h2>${tabs}
+      ${d.bad && d.bad.length ? `<div class="msg"><b>This converted Form 20 looks wrong</b> — <span class="notr">${esc(L(d.bad.join("; "), (d.bad_hi || d.bad).join("; ")))}</span>. <span class="notr">${L("The table is shown as converted, without analysis; check it against the published PDF.", "तालिका जैसी परिवर्तित हुई वैसी ही बिना विश्लेषण के दिखाई गई है; प्रकाशित PDF से मिलान करें।")}</span></div>` : ""}
       <div class="tiles" id="tiles"></div>
       <div class="grid2">
         <div class="card"><h3>Candidates <small>booth (EVM) votes</small></h3><div id="cand"></div></div>

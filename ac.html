@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Constituency Booths</title>
 <link rel="stylesheet" href="common.css">
+<script src="data/hiterms.js"></script>
+<script src="i18n.js"></script>
 <style>
 .wrap{padding:14px 16px;display:flex;flex-direction:column;gap:14px;max-width:1600px;margin:0 auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
@@ -39,6 +41,7 @@ th.grp{border-left:2px solid var(--line)} td.grp{border-left:2px solid var(--lin
 </header>
 <div class="wrap">
   <div class="card"><div class="kv" id="facts"></div></div>
+  <div id="intro"></div>
   <div class="tiles" id="tiles"></div>
   <div class="grid">
     <div class="card"><h3>Religion <small>estimated from names</small></h3><div id="cr"></div></div>
@@ -64,6 +67,8 @@ th.grp{border-left:2px solid var(--line)} td.grp{border-left:2px solid var(--lin
 <script src="common.js"></script>
 <script src="data/map.js"></script>
 <script src="data/state.js"></script>
+<script src="data/history.js"></script>
+<script src="intro.js"></script>
 <script>
 const n = +new URLSearchParams(location.search).get("ac") || 1;
 Object.assign(CASTE_CAT, window.STATE.caste_cat);
@@ -78,13 +83,14 @@ let D, rows, sortKey = "p", sortDir = 1;
 function render(d) {
   D = d; const t = d.total;
   document.title = `${d.name} booths`;
-  document.getElementById("title").textContent = `${n} · ${d.name}`;
+  document.getElementById("title").textContent = `${n} · ${acName(meta)}`;
   document.getElementById("subtitle").textContent = `${d.district} district · SSR draft roll 2027`;
   const r = meta;
   document.getElementById("facts").innerHTML = `
     <span>Lok Sabha seat <b>${esc(r.pc)}</b></span><span>Reserved <b>${r.reserved && r.reserved !== "None" ? r.reserved : "No"}</b></span>
     <span>Assembly 2022 ${partyBadge(r.ae2022.party)} <b>${esc(r.ae2022.winner || "")}</b> beat ${esc(r.ae2022.runner || "")} (${esc(r.ae2022.runner_party || "")})</span>
     <span>Lok Sabha 2024: ${partyBadge(r.ls2024.leader)} led this segment, ${esc(r.ls2024.second || "")} second</span>`;
+  document.getElementById("intro").innerHTML = INTRO(n);
   const tile = (v, l) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`;
   document.getElementById("tiles").innerHTML = tile(fmt(t.n), "voters") + tile(fmt(d.booths.length), "booths") +
     tile(p1(pct(t.g[1], t.n)), "women") + tile(p1(pct(t.a[0], t.n)), "aged 18–29") +
@@ -116,7 +122,12 @@ function render(d) {
       sn: b.s.map(x => x[0] + " " + x[1]).join(", "), b };
   });
   table();
-  document.getElementById("method").innerHTML = `<b>How these numbers are made.</b> Source: SSR draft electoral roll 2027 (ECI PDFs, text layer), via s1d labs' Parquet release.
+  document.getElementById("method").classList.add("notr");
+  document.getElementById("method").innerHTML = HI ? `<b>ये आँकड़े कैसे बने।</b> स्रोत: एसएसआर प्रारूप मतदाता सूची 2027 (चुनाव आयोग की PDF, टेक्स्ट परत), s1d labs के Parquet संस्करण से।
+    बूथ = भाग संख्या। मोहल्लों के नाम हर भाग के तीन सबसे बड़े अनुभाग शीर्षक हैं (मतदान केंद्रों के नाम सूची फ़ाइल में नहीं हैं)।
+    <b>धर्म</b> का अनुमान हर मतदाता और संबंधी के नामों के शब्दों से, पूरी यूपी सूची पर प्रशिक्षित वर्गीकरणकर्ता से लगाया गया; यहाँ ${p1(pct(d.coverage.religion_unknown, t.n))} मतदाताओं का वर्गीकरण नहीं हो सका।
+    <b>जाति</b> का अनुमान उपनामों (अपना, अन्यथा संबंधी का, अन्यथा उसी घर के अन्य लोगों का) से एक निश्चित उपनाम सूची द्वारा लगाया गया; ${p1(pct(d.coverage.caste_unknown, t.n))} का कोई पहचाना उपनाम नहीं है (अज्ञात) और ${p1(pct(d.coverage.caste_ambiguous, t.n))} का उपनाम कई जातियों में प्रचलित है (सिंह, वर्मा, चौहान, चौधरी, गौतम, भारती, सागर, मलिक)।
+    जाति आँकड़ों को संकेतात्मक मानें। मातृभाषा मतदाता सूची में दर्ज नहीं होती, इसलिए नहीं दिखाई गई।` : `<b>How these numbers are made.</b> Source: SSR draft electoral roll 2027 (ECI PDFs, text layer), via s1d labs' Parquet release.
     Booth = part number. Locality names are the three largest section headings in each part (ECI polling-station names are not in the roll file).
     <b>Religion</b> is estimated from the words in each voter's and relative's names with a classifier trained on the whole UP roll; ${p1(pct(d.coverage.religion_unknown, t.n))} of voters here could not be classified.
     <b>Caste</b> is estimated from surnames (the voter's own, else the relative's, else others in the same house) using a fixed surname list; ${p1(pct(d.coverage.caste_unknown, t.n))} have no recognised surname (Unknown) and ${p1(pct(d.coverage.caste_ambiguous, t.n))} have a surname used by several castes (Singh, Verma, Chauhan, Chaudhary, Gautam, Bharti, Sagar, Malik).

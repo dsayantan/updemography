@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UP SIR Draft vs Final</title>
 <link rel="stylesheet" href="common.css">
+<script src="data/hiterms.js"></script>
+<script src="i18n.js"></script>
 <style>
 .wrap{padding:14px 16px;display:flex;flex-direction:column;gap:14px;max-width:1500px;margin:0 auto}
 .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -50,6 +52,9 @@ table.big tr.sel td{background:var(--surface-2);font-weight:600}
 table.big td.neg{color:var(--s8)}
 @media (max-width:1000px){ .mapgrid{grid-template-columns:1fr;height:auto} #mapwrap{height:auto} svg#map{flex:none;height:auto;aspect-ratio:var(--ar,1.4)} #key{position:static;margin:0 12px 12px;max-width:none} #side{overflow:visible} }
 @media (max-width:600px){ .wrap{padding:12px} .grid2{grid-template-columns:1fr} table.cmp{font-size:11.5px} table.cmp th,table.cmp td{padding:4px 3px} #q{width:100%!important} }
+
+.about{margin:0;font-size:13px;color:var(--text-secondary);background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.about b{color:var(--text-primary)}
 </style>
 </head>
 <body>
@@ -57,10 +62,12 @@ table.big td.neg{color:var(--s8)}
   <h1>SIR 2026 · draft vs final roll</h1>
   <span class="sub">Uttar Pradesh · draft 6 Jan 2026 → final 10 Apr 2026 · 403 assembly constituencies</span>
   <span class="sp"></span>
-  <a href="index.html">← Booth atlas map</a> <a href="form20.html">Form 20 results</a>
+  <a href="index.html">← Booth atlas map</a> <a href="form20.html">Booth-wise Voting Trends</a>
   <button id="theme" title="Toggle light/dark">◐</button>
 </header>
 <div class="wrap">
+  <p class="about en-only"><b>What this page shows:</b> how the 2026 Special Intensive Revision (SIR) changed Uttar Pradesh's voter list between the draft roll (6 January 2026) and the final roll (10 April 2026). For the state and for each of the 403 constituencies it counts the names added and deleted, splits them by sex, age and estimated religion, and lists deletions by the reason code printed on the roll. Use the map, the side panel and the sortable table below.</p>
+  <p class="about hi-only"><b>यह पेज क्या दिखाता है:</b> 2026 के विशेष गहन पुनरीक्षण (एसआईआर) ने प्रारूप सूची (6 जनवरी 2026) और अंतिम सूची (10 अप्रैल 2026) के बीच उत्तर प्रदेश की मतदाता सूची को कैसे बदला। राज्य और सभी 403 क्षेत्रों के लिए यह जोड़े और हटाए गए नामों की गिनती करता है, उन्हें लिंग, आयु और अनुमानित धर्म के अनुसार बाँटता है, और हटाए गए नामों को सूची पर छपे कारण कोड के अनुसार दिखाता है। नीचे नक्शा, साइड पैनल और क्रमबद्ध तालिका देखें।</p>
   <div class="tiles" id="tiles"></div>
   <div class="grid2">
     <div class="card"><h3>Gender <small>share of each list</small></h3><div id="gmix"></div></div>
@@ -105,7 +112,12 @@ table.big td.neg{color:var(--s8)}
     <button id="csv">Download CSV</button>
   </div>
   <div id="tblwrap"><table class="big" id="tbl"></table></div>
-  <p class="note">
+  <p class="note hi-only"><b>गणना कैसे की गई।</b> अंतिम सूची की PDF में प्रारूप की हर प्रविष्टि दोबारा छपी है और एक "परिवर्धन की सूची" जोड़ी गई है।
+    प्रारूप के बाद हटाई गई प्रविष्टियाँ भी छपी हैं पर उन पर विलोपन कोड है; इन्हें <b>हटाए गए</b> गिना गया (छपे कोड: E = मृत, S = स्थानांतरित, R = दोहराव/डुप्लिकेट;
+    Q और 7 के अर्थ सूची में नहीं दिए गए, "7" शायद गलत पढ़ा गया अक्षर है)। <b>जोड़े गए</b> = परिवर्धन सूची की प्रविष्टियाँ। <b>अंतिम</b> = सभी प्रविष्टियाँ घटा हटाई गई
+    (राज्य में 13,40,35,896, आधिकारिक 13,39,84,792)। <b>सुधारे गए</b> = "#" चिह्नित प्रविष्टियाँ। धर्म का अनुमान मतदाता और संबंधी के नामों के शब्दों से हर सूची के लिए एक ही वर्गीकरणकर्ता से लगाया गया।
+    प्रारूप सूची से पहले ही लगभग 2.89 करोड़ पुराने मतदाता बाहर हो चुके थे; वह चरण इन सूचियों में नहीं है।</p>
+  <p class="note en-only">
     <b>How this is computed.</b> The final-roll PDFs reprint every draft entry and add an additions list ("परिवर्धन की सूची").
     Entries removed after the draft are still printed but carry a deletion code; those are counted as <b>deleted</b> (codes as
     printed: E = expired, S = shifted, R = repeated/duplicate; Q and 7 are printed codes whose meaning is not stated in the roll,
