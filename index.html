@@ -34,7 +34,8 @@ svg#map path.dist{fill:none;stroke:var(--text-secondary);stroke-width:1.1;pointe
 .open{display:block;text-align:center;padding:9px;border-radius:8px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600}
 .open:hover{filter:brightness(1.08)}
 #search{width:190px}
-.about{margin:0;padding:8px 16px;font-size:13px;color:var(--text-secondary);background:var(--surface-1);border-bottom:1px solid var(--line)}
+.topw{padding:14px 16px 0;display:flex;flex-direction:column;gap:14px;width:100%;max-width:1500px;margin:0 auto;box-sizing:border-box}
+.about{margin:0;font-size:13px;color:var(--text-secondary);background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 .about b{color:var(--text-primary)}
 @media (max-width:1000px){ body{height:auto} main{grid-template-columns:1fr;height:auto} #mapwrap{height:auto} svg#map{flex:none;height:auto;aspect-ratio:var(--ar,1.4)} #key{position:static;margin:0 12px 12px;max-width:none} }
 @media (max-width:600px){ #search{flex:1 1 100%;order:9} main{padding:12px} }
@@ -50,8 +51,11 @@ svg#map path.dist{fill:none;stroke:var(--text-secondary);stroke-width:1.1;pointe
   <datalist id="aclist"></datalist>
   <button id="theme" title="Toggle light/dark">◐</button>
 </header>
+<div class="topw">
+<nav id="bands" class="row"></nav>
 <p class="about en-only"><b>What this page shows:</b> the estimated population profile of every assembly constituency in Uttar Pradesh — religion, caste, sex and age of voters — built from the names in the 2027 draft electoral roll. Shade the map by any group, click a constituency for its profile, election history and a short introduction, and double-click (or use the button) for its booth-by-booth table.</p>
 <p class="about hi-only"><b>यह पेज क्या दिखाता है:</b> उत्तर प्रदेश के हर विधानसभा क्षेत्र की अनुमानित जनसांख्यिकी — मतदाताओं का धर्म, जाति, लिंग और आयु — जो 2027 की प्रारूप मतदाता सूची के नामों से तैयार की गई है। नक्शे को किसी भी समूह से रंगें, क्षेत्र पर क्लिक करके उसकी प्रोफ़ाइल, चुनावी इतिहास और संक्षिप्त परिचय देखें, और बूथवार तालिका के लिए डबल-क्लिक करें (या बटन दबाएँ)।</p>
+</div>
 <main>
   <section id="mapwrap">
     <div class="ctl">
@@ -81,7 +85,6 @@ svg#map path.dist{fill:none;stroke:var(--text-secondary);stroke-width:1.1;pointe
     <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Reset zoom">⟲</button></div>
   </section>
   <aside id="side">
-    <div id="promo"></div>
     <div id="sbody"><div class="card empty">Click a constituency to see its religion and caste profile here.<br><br>Double-click it, or use the button in this panel, to open its booth-by-booth page.</div></div></aside>
 </main>
 <script src="common.js"></script>
@@ -90,14 +93,15 @@ svg#map path.dist{fill:none;stroke:var(--text-secondary);stroke-width:1.1;pointe
 <script src="data/history.js"></script>
 <script src="intro.js"></script>
 <script src="bands.js"></script>
+<script src="maptip.js"></script>
 <script>
 const M = window.MAP, ST = window.STATE.acs; Object.assign(CASTE_CAT, window.STATE.caste_cat);
 const svg = document.getElementById("map"), NS = "http://www.w3.org/2000/svg";
 let view = [0, 0, M.w, M.h], sel = null;
 const setVB = () => svg.setAttribute("viewBox", view.join(" "));
-setVB();
 svg.style.setProperty("--ar", M.w / M.h);
 const g = document.createElementNS(NS, "g"); svg.appendChild(g);
+setVB();
 const paths = {};
 M.acs.forEach(a => {
   const p = document.createElementNS(NS, "path");
@@ -124,7 +128,7 @@ function value(n, mode) {
   if (t === "v") return k === "n" ? s.n : k === "f" ? pct(s.g[1], s.n) : k === "y" ? pct(s.a[0], s.n) : pct(s.a[3], s.n);
 }
 function label(mode) {
-  return mode.startsWith("k:") ? casteSel.value + " %" : modeSel.selectedOptions[0].text;
+  return mode.startsWith("k:") ? casteName(casteSel.value) + " %" : modeSel.selectedOptions[0].text;
 }
 const SEQ = [1, 2, 3, 4, 5, 6, 7].map(i => `--seq-${i}`);
 function paint() {
@@ -150,16 +154,19 @@ function paint() {
     <div class="ramp">${SEQ.map(s => `<i style="background:var(${s})"></i>`).join("")}</div>
     <div class="ends">${[vals[0], ...br].map(v => `<span>${f(v)}</span>`).join("")}</div>`;
 }
-modeSel.onchange = casteSel.onchange = distSel.onchange = () => { paint(); if (distSel.value) zoomTo(M.acs.filter(a => a.dist === distSel.value)); };
+modeSel.onchange = casteSel.onchange = paint;
+distSel.onchange = () => { paint(); const list = M.acs.filter(a => a.dist === distSel.value);
+  MT.labels(g, paths, list); if (list.length) zoomTo(list); else { view = [0, 0, M.w, M.h]; setVB(); } };
 
 // hover + click
+// district view = a district chosen or the map zoomed in to roughly district scale
+const deep = () => !!distSel.value || view[2] < M.w * 0.3;
 svg.addEventListener("mousemove", e => {
   const p = e.target.closest("path.ac"); if (!p) return hideTip();
   const a = byN[p.dataset.n], s = ST[a.n], mode = modeSel.value;
   let v = "";
-  if (!mode.startsWith("e:") && s) { const x = value(a.n, mode); v = `<div>${esc(label(mode))}: <b style="display:inline">${mode === "v:n" ? fmt(x) : p1(x)}</b></div>`; }
-  showTip(`<b>${a.n} · ${esc(a.name)}</b><span class="sec">${esc(a.dist)} district · ${esc(a.pc)} LS</span>${v}
-    <div>2022: ${partyBadge(a.ae2022.party)} ${esc(a.ae2022.winner || "")}</div><div>LS 2024 lead: ${partyBadge(a.ls2024.leader)}</div>`, e.clientX, e.clientY);
+  if (!mode.startsWith("e:") && s) { const x = value(a.n, mode); v = `<div class="tr"><span>${esc(label(mode))}</span><span><b style="display:inline">${mode === "v:n" ? fmt(x) : p1(x)}</b></span></div>`; }
+  showTip(MT.tip(a, deep(), v), e.clientX, e.clientY);
 });
 svg.addEventListener("mouseleave", hideTip);
 let downAt = null;
@@ -168,9 +175,8 @@ svg.addEventListener("dblclick", e => { const p = e.target.closest("path.ac"); i
 
 function select(n) {
   if (sel) paths[sel].classList.remove("sel");
-  sel = n; paths[n].classList.add("sel"); history.replaceState(null, "", "#ac=" + n); g.appendChild(paths[n]); g.appendChild(dp);
+  sel = n; paths[n].classList.add("sel"); history.replaceState(null, "", "#ac=" + n); g.appendChild(paths[n]); g.appendChild(dp); MT.raise(g);
   const a = byN[n], s = ST[n], side = document.getElementById("sbody");
-  document.getElementById("promo").classList.add("small");
   bandsAC(n);
   side.style.cssText = "display:flex;flex-direction:column;gap:12px";
   side.innerHTML = `
@@ -218,10 +224,10 @@ addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX -
 addEventListener("pointerup", () => setTimeout(() => drag = null, 0));
 document.getElementById("zin").onclick = () => zoom(1 / 1.4);
 document.getElementById("zout").onclick = () => zoom(1.4);
-document.getElementById("zreset").onclick = () => { view = [0, 0, M.w, M.h]; setVB(); distSel.value = ""; paint(); };
+document.getElementById("zreset").onclick = () => { view = [0, 0, M.w, M.h]; distSel.value = ""; MT.labels(g, paths, []); setVB(); paint(); };
 document.getElementById("search").addEventListener("change", e => {
   const n = parseInt(e.target.value); if (byN[n]) { select(n); zoomTo([byN[n]]); zoom(3); } });
-bands(document.getElementById("promo"), "atlas");
+bands(document.getElementById("bands"), "atlas");
 themeToggle(document.getElementById("theme"));
 addEventListener("themechange", () => sel && select(sel));
 paint();

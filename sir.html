@@ -132,6 +132,8 @@ table.big td.neg{color:var(--s8)}
 <script src="bands.js"></script>
 <script src="data/map.js"></script>
 <script src="data/sir.js"></script>
+<script src="data/history.js"></script>
+<script src="maptip.js"></script>
 <script>
 const M = window.MAP, S = window.SIR, byN = Object.fromEntries(M.acs.map(a => [a.n, a]));
 const RL = [["H", "Hindu", "--s1"], ["M", "Muslim", "--s6"], ["S", "Sikh", "--s7"], ["C", "Christian", "--s8"]];
@@ -218,13 +220,22 @@ function paint() {
     <div class="ramp">${SEQ.map(s => `<i style="background:var(${s})"></i>`).join("")}</div>
     <div class="ends">${[vals[0], ...br].map(v => `<span>${Math.abs(v) < 10 ? v.toFixed(1) : Math.round(v)}</span>`).join("")}</div>`;
 }
-modeSel.onchange = distSel.onchange = () => { paint(); renderTable(); };
+modeSel.onchange = () => { paint(); renderTable(); };
+distSel.onchange = () => { MT.district(svg, g, paths, distSel.value); paint(); renderTable(); };
 svg.addEventListener("mousemove", e => {
   const p = e.target.closest("path.ac"); if (!p) return hideTip();
-  const a = byN[p.dataset.n], d = D[a.n], m = modeSel.value;
-  showTip(`<b>${a.n} · ${esc(a.name)}</b><span class="sec">${esc(a.dist)}</span>
-    <div>${esc(modeSel.selectedOptions[0].text)}: <b style="display:inline">${fmtV(m, d[m])}</b></div>
-    <div>Draft ${fmt(d.nD)} → final ${fmt(d.nF)} (${sgn(d.net)})</div><div>Added ${fmt(d.nA)} · deleted ${fmt(d.nX)}</div>`, e.clientX, e.clientY);
+  const a = byN[p.dataset.n], d = D[a.n], m = modeSel.value, deep = !!distSel.value;
+  const tr = (k, v) => `<div class="tr"><span>${k}</span><span>${v}</span></div>`;
+  let x = !d ? "" : tr(esc(modeSel.selectedOptions[0].text), `<b style="display:inline">${fmtV(m, d[m])}</b>`)
+    + tr(L("Draft → final", "प्रारूप → अंतिम"), `${fmt(d.nD)} → ${fmt(d.nF)} (${sgn(d.net)})`)
+    + tr(L("Added · deleted", "जोड़े · हटाए"), `${fmt(d.nA)} (${pp(d.addp)}) · ${fmt(d.nX)} (${pp(d.delp)})`);
+  if (d && deep) {
+    x += tr(L("Women among", "महिलाएं"), `${L("added", "जोड़े")} ${pp(d.addF)} · ${L("deleted", "हटाए")} ${pp(d.delF)}`)
+      + tr(L("Muslims among", "मुस्लिम"), `${L("added", "जोड़े")} ${pp(d.addM)} · ${L("deleted", "हटाए")} ${pp(d.delM)}`);
+    const why = CODES.map(([c]) => [c, d.delr[c] || 0]).filter(r => r[1]).sort((u, v) => v[1] - u[1]).slice(0, 3);
+    if (why.length) x += tr(L("Deleted as", "हटाने का कारण"), why.map(([c, v]) => `${c} ${pp(pct(v, d.nX))}`).join(" · "));
+  }
+  showTip(MT.tip(a, deep, x, { sirRow: false }), e.clientX, e.clientY);
 });
 svg.addEventListener("mouseleave", hideTip);
 svg.addEventListener("click", e => { const p = e.target.closest("path.ac"); if (p) select(+p.dataset.n, true); });
@@ -232,7 +243,7 @@ svg.addEventListener("click", e => { const p = e.target.closest("path.ac"); if (
 // ---------- side panel
 function select(n, scroll) {
   if (sel) paths[sel].classList.remove("sel");
-  sel = n; paths[n].classList.add("sel"); g.appendChild(paths[n]); g.appendChild(dp);
+  sel = n; paths[n].classList.add("sel"); g.appendChild(paths[n]); g.appendChild(dp); MT.raise(g);
   history.replaceState(null, "", "#ac=" + n); bandsAC(n);
   const a = byN[n], d = D[n];
   document.getElementById("side").innerHTML = `

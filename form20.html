@@ -136,6 +136,8 @@ table.big tfoot td{font-weight:650;background:var(--surface-2);position:sticky;b
 <script src="bands.js"></script>
 <script src="data/map.js"></script>
 <script src="data/f20index.js"></script>
+<script src="data/history.js"></script>
+<script src="maptip.js"></script>
 <script>
 const M = window.MAP, X = window.F20X, byN = Object.fromEntries(M.acs.map(a => [a.n, a]));
 const OKST = s => ["EXACT", "OK-EVM", "OK~", "OK", "CHECK"].includes(s);
@@ -189,7 +191,7 @@ function paint() {
     <div class="ramp">${SEQ.map(s => `<i style="background:var(${s})"></i>`).join("")}</div>
     <div class="ends">${[vals[0], ...br].map(v => `<span>${v == null ? "" : f(v)}</span>`).join("")}</div>`;
 }
-distSel.onchange = paint;
+distSel.onchange = () => { MT.district(svg, g, paths, distSel.value); paint(); };
 // keep the map's election year and the detail tab in step
 function mapYear(y) {
   const v = modeSel.value.replace(/^([a-z]):\d{4}/, `$1:${y}`);
@@ -199,11 +201,18 @@ modeSel.onchange = () => { paint(); const y = (modeSel.value.match(/:(\d{4})/) |
   if (cur && y && y !== year) { year = y; sortK = "ps"; sortDir = 1; detail(); } };
 svg.addEventListener("mousemove", e => {
   const p = e.target.closest("path.ac"); if (!p) return hideTip();
-  const a = byN[p.dataset.n], x = X[a.n];
-  const line = y => `${y}: ${partyBadge(official(a, y))} ` + (x[y].w ? `${(100 * x[y].ws).toFixed(0)}% · margin ${fmt(x[y].m)}` : `<span class="muted">${esc(L("booth data", "बूथ डेटा"))}: ${stText(x[y].st)}</span>`);
+  const a = byN[p.dataset.n], x = X[a.n], deep = !!distSel.value;
+  const tr = (k, v) => `<div class="tr"><span>${k}</span><span>${v}</span></div>`;
+  const yr = y => {
+    const r = x && x[y]; if (!r) return "";
+    const src = !r.w ? `${partyBadge(official(a, y))} <span class="muted">${esc(L("booth data", "बूथ डेटा"))}: ${esc(stText(r.st))}</span>`
+      : `${partyBadge(r.w)} ${(100 * r.ws).toFixed(0)}% · ${L("margin", "अंतर")} ${fmt(r.m)}` + (deep && r.r ? ` <span class="muted">${L("over", "बनाम")}</span> ${partyBadge(r.r)} ${(100 * r.rs).toFixed(0)}%` : "");
+    const st = r.src === "ECI" ? L("ECI assembly summary", "ईसीआई विधानसभा सारांश") : OKST(r.st) ? L("booth data available", "बूथ डेटा उपलब्ध") : "";
+    return tr(y === "2022" ? L("Assembly 2022", "विधानसभा 2022") : L("Lok Sabha 2024", "लोकसभा 2024"), src + (deep && r.w && st ? `<br><span class="muted">${st}</span>` : ""));
+  };
   const m = modeSel.value, v = m.startsWith("g") || m.startsWith("r") ? mval(a.n, m) : null;
-  showTip(`<b>${a.n} · ${esc(a.name)}</b><span class="sec">${esc(a.dist)}</span><div>${line("2022")}</div><div>${line("2024")}</div>
-    ${v != null ? `<div>${esc(modeSel.selectedOptions[0].text)}: <b style="display:inline">${m.startsWith("r") ? v.toFixed(2) : Math.round(v) + "%"}</b></div>` : ""}`, e.clientX, e.clientY);
+  const extra = yr("2022") + yr("2024") + (deep ? MT.past(a) : "") + (v != null ? tr(esc(modeSel.selectedOptions[0].text), `<b style="display:inline">${m.startsWith("r") ? v.toFixed(2) : Math.round(v) + "%"}</b>`) : "");
+  showTip(MT.tip(a, deep, extra, { sirRow: false, electRows: false }), e.clientX, e.clientY);
 });
 svg.addEventListener("mouseleave", hideTip);
 svg.addEventListener("click", e => { const p = e.target.closest("path.ac"); if (p) select(+p.dataset.n); });
@@ -212,7 +221,7 @@ document.getElementById("search").addEventListener("change", e => { const n = pa
 // ---------- load one AC
 function select(n) {
   if (sel) paths[sel].classList.remove("sel");
-  sel = n; paths[n].classList.add("sel"); g.appendChild(paths[n]); g.appendChild(dp);
+  sel = n; paths[n].classList.add("sel"); g.appendChild(paths[n]); g.appendChild(dp); MT.raise(g);
   history.replaceState(null, "", "#ac=" + n); bandsAC(n);
   document.getElementById("side").innerHTML = `<div class="card empty">Loading ${n} · ${esc(byN[n].name)}…</div>`;
   const s = document.createElement("script"); s.src = `data/f20/${n}.js`;

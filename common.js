@@ -31,17 +31,19 @@ function stacked(el, parts, total, { legend = true, height } = {}) {
 }
 // Tooltip for any element carrying data-tip
 (function () {
-  const tip = document.createElement("div"); tip.id = "tip"; document.addEventListener("DOMContentLoaded", () => document.body.appendChild(tip));
+  const tip = document.createElement("div"); tip.id = "tip"; let own = false; document.addEventListener("DOMContentLoaded", () => document.body.appendChild(tip));
   document.addEventListener("mousemove", e => {
     const t = e.target.closest && e.target.closest("[data-tip]");
-    if (!t) { tip.style.display = "none"; return; }
-    tip.innerHTML = t.dataset.tip; tip.style.display = "block";
+    if (!t) { if (own) { tip.style.display = "none"; own = false; } return; } // leave map tooltips (showTip) alone
+    own = true; tip.innerHTML = t.dataset.tip; tip.style.display = "block";
     const w = tip.offsetWidth, h = tip.offsetHeight;
     tip.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + "px";
     tip.style.top = (e.clientY + 14 + h > innerHeight ? e.clientY - h - 10 : e.clientY + 14) + "px";
   });
-  window.showTip = (html, x, y) => { tip.innerHTML = html; tip.style.display = "block";
-    tip.style.left = Math.min(x + 14, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = Math.min(y + 14, innerHeight - tip.offsetHeight - 8) + "px"; };
+  window.showTip = (html, x, y) => { own = false; tip.innerHTML = html; tip.style.display = "block";
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = (x + 14 + w > innerWidth - 8 ? Math.max(8, x - w - 14) : x + 14) + "px";
+    tip.style.top = Math.max(8, y + 14 + h > innerHeight - 8 ? y - h - 10 : y + 14) + "px"; };
   window.hideTip = () => tip.style.display = "none";
 })();
 function themeToggle(btn) {
