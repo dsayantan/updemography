@@ -8,6 +8,10 @@ Open `index.html` in a browser (works straight from disk, no server needed).
 - **Booth page** (`ac.html?ac=N`): charts for the constituency, then every booth (part) with gender, age brackets,
   religion, caste category mix, largest caste, a chosen caste's share and the top-10 surnames. Click headers to sort,
   filter by booth / locality / surname, download CSV.
+- **Claims and objections** (`statutory.html`): ECI statutory lists (Forms 9, 10, 11, 11A, 11B), 27 Oct 2025 – 7 Dec 2026,
+  per constituency. Form 10 objections are tied to the roll voter by part/serial (86 %): sex, age, estimated religion of
+  the objected voter, objector type (self, third party, bulk objector with 20+ in one seat, ERO/AERO) and whether the name
+  was later removed. Form 9 applicants by phase and estimated religion. Aggregates only; no names.
 
 ## Method and limits
 

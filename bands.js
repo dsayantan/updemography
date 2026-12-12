@@ -1,4 +1,4 @@
-// Page chooser: three illustrated bands (Booth Atlas, Booth-wise Voting Trends, SIR 2026), current page highlighted.
+// Page chooser: four illustrated bands (Booth Atlas, Booth-wise Voting Trends, SIR 2026, Claims and objections), current page highlighted.
 // bands(el, current) renders; bandsAC(n) points the links at constituency n.
 const BANDS = [
   { id: "atlas", href: "index.html", cls: "atl", k: "Demography · 2027 roll", t: "Booth Atlas",
@@ -28,16 +28,24 @@ const BANDS = [
       <path d="M14 33h38" stroke="#e34948" stroke-width="2.5"/>
       <circle cx="70" cy="22" r="13" fill="#1baf7a" stroke="#fff" stroke-width="2.5"/><path d="M70 15v14M63 22h14" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
       <circle cx="74" cy="52" r="13" fill="#e34948" stroke="#fff" stroke-width="2.5"/><path d="M67 52h14" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>` },
+  { id: "stat", href: "statutory.html", cls: "stat", k: "Forms 9–11B · Oct 2025 – Dec 2026", t: "Claims and objections",
+    d: "Every application to add a name and every objection, seat by seat: who objected, to whom, and what happened.",
+    dh: "हर सीट पर नाम जोड़ने के आवेदन और आपत्तियाँ: किसने आपत्ति की, किस पर, और क्या हुआ।",
+    svg: `<rect x="8" y="8" width="44" height="56" rx="4" fill="#fff"/>
+      <g fill="#f3b38f"><rect x="15" y="17" width="30" height="3" rx="1.5"/><rect x="15" y="25" width="24" height="3" rx="1.5"/><rect x="15" y="33" width="30" height="3" rx="1.5"/><rect x="15" y="41" width="20" height="3" rx="1.5"/></g>
+      <circle cx="68" cy="24" r="13" fill="#1baf7a" stroke="#fff" stroke-width="2.5"/><path d="M68 17v14M61 24h14" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="72" cy="52" r="13" fill="#e34948" stroke="#fff" stroke-width="2.5"/><path d="M72 45v9" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="72" cy="59" r="1.8" fill="#fff"/>` },
 ];
 document.head.insertAdjacentHTML("beforeend", `<style>
 .bands{display:flex;flex-direction:column;gap:10px}
-.bands.row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.bands.row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .band{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;color:#fff;text-decoration:none;
   box-shadow:0 2px 10px rgba(0,0,0,.12);transition:transform .15s,box-shadow .15s;position:relative;outline-offset:3px}
 .band:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.2)}
 .band.atl{background:linear-gradient(135deg,#0b4a46,#138a6e 60%,#1baf7a)}
 .band.sir{background:linear-gradient(135deg,#0d366b,#256abf 60%,#3987e5)}
 .band.f20{background:linear-gradient(135deg,#2e1f6b,#6250d6 65%,#8a7cf0)}
+.band.stat{background:linear-gradient(135deg,#6b2a12,#c2541f 60%,#eb6834)}
 .band svg{width:96px;height:72px;display:block}
 .band .k{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;opacity:.85;font-weight:600}
 .band b{display:block;font-size:16px;line-height:1.25;margin:2px 0 3px}
@@ -50,6 +58,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .bands.small span.d,.bands.row span.d{display:none}
 .bands.small .band b,.bands.row .band b{font-size:14px}
 .bands.small .go,.bands.row .go{margin-top:2px}
+@media (max-width:1200px){ .bands.row{grid-template-columns:repeat(2,1fr)} }
 @media (max-width:760px){ .bands.row{grid-template-columns:1fr;gap:8px} }
 </style>`);
 function bands(el, current) {
