@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UP SIR 2026 Notices</title>
+<link rel="stylesheet" href="common.css">
+<script src="data/hiterms.js"></script>
+<script src="i18n.js"></script>
+<style>
+.wrap{padding:14px 16px;display:flex;flex-direction:column;gap:14px;max-width:1500px;margin:0 auto}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ctl label{font-size:12px;color:var(--text-secondary)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.grid2 .card{min-width:0}
+.grid2 .card.wide{grid-column:span 2}
+@media (max-width:760px){ .grid2 .card.wide{grid-column:auto} }
+.mapgrid{display:grid;grid-template-columns:1fr 400px;gap:14px;height:660px}
+#mapwrap{position:relative;background:var(--surface-1);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+#mapwrap .ctl{padding:10px 12px;border-bottom:1px solid var(--line)}
+svg#map{flex:1;width:100%;height:100%;display:block}
+svg#map path.ac{stroke:var(--surface-1);stroke-width:.6;cursor:pointer;vector-effect:non-scaling-stroke}
+svg#map path.ac:hover{stroke:var(--text-primary);stroke-width:1.6}
+svg#map path.ac.sel{stroke:var(--text-primary);stroke-width:2.4}
+svg#map path.ac.dim{opacity:.25}
+svg#map path.dist{fill:none;stroke:var(--text-secondary);stroke-width:1.1;pointer-events:none;vector-effect:non-scaling-stroke;opacity:.7}
+#key{position:absolute;left:12px;bottom:12px;background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px}
+#key .ramp{display:flex;gap:2px;margin:5px 0 3px}
+#key .ramp i{width:34px;height:10px;display:block}
+#key .ends{display:flex;justify-content:space-between;color:var(--text-secondary);font-variant-numeric:tabular-nums;gap:2px}
+#key .ends span{width:34px;text-align:center;font-size:10.5px}
+#key .na{display:flex;align-items:center;gap:6px;margin-top:4px;color:var(--text-secondary)}
+#key .na i{width:14px;height:10px;display:block;background:var(--surface-2);border:1px solid var(--line)}
+#side{overflow:auto;display:flex;flex-direction:column;gap:12px}
+#side .empty{padding:30px 10px;text-align:center;color:var(--text-muted)}
+.acname{font-size:20px;font-weight:650;margin:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;margin-top:8px;font-variant-numeric:tabular-nums}
+.kv span:nth-child(odd){color:var(--text-secondary)}
+table.cmp{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.cmp th,table.cmp td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line)}
+table.cmp th:first-child,table.cmp td:first-child{text-align:left}
+table.cmp th{font-weight:600;color:var(--text-secondary)}
+table.cmp td.sw i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+table.cmp td.hi{color:var(--s8);font-weight:600}
+table.cmp td small{display:block;color:var(--text-muted);font-size:10.5px}
+.tscroll{overflow-x:auto;max-width:100%}
+#tblwrap{overflow:auto;max-height:80vh;border:1px solid var(--line);border-radius:10px;background:var(--surface-1)}
+table.big{border-collapse:separate;border-spacing:0;font-size:12.5px;font-variant-numeric:tabular-nums;width:100%}
+table.big th{position:sticky;top:0;background:var(--surface-2);z-index:2;padding:7px 8px;text-align:right;cursor:pointer;white-space:nowrap;border-bottom:1px solid var(--line);font-weight:600}
+table.big th.l,table.big td.l{text-align:left}
+table.big th:hover{color:var(--accent)}
+table.big th.asc::after{content:" ▲";font-size:9px} table.big th.desc::after{content:" ▼";font-size:9px}
+table.big td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+table.big tr:hover td{background:var(--surface-2)}
+table.big tr.sel td{background:var(--surface-2);font-weight:600}
+table.big td.hi{color:var(--s8)}
+@media (max-width:1000px){ .mapgrid{grid-template-columns:1fr;height:auto} #mapwrap{height:auto} svg#map{flex:none;height:auto;aspect-ratio:var(--ar,1.4)} #key{position:static;margin:0 12px 12px;max-width:none} #side{overflow:visible} }
+@media (max-width:600px){ .wrap{padding:12px} .grid2{grid-template-columns:1fr} table.cmp{font-size:11.5px} table.cmp th,table.cmp td{padding:4px 3px} #q{width:100%!important} }
+.about{margin:0;font-size:13px;color:var(--text-secondary);background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.about b{color:var(--text-primary)}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>SIR 2026 · notices served</h1>
+  <span class="sub">Uttar Pradesh · voters served a notice in the Special Intensive Revision · 357 of 403 constituencies</span>
+  <span class="sp"></span>
+  <button id="theme" title="Toggle light/dark">◐</button>
+</header>
+<div class="wrap">
+  <nav id="bands" class="row"></nav>
+  <p class="about en-only"><b>What this page shows:</b> the voters who were served a notice during the 2026 Special Intensive Revision (SIR), as listed by the Election Commission for each constituency. For the state and each constituency it counts the notices, splits them by sex, age and estimated religion, compares that with the constituency's draft roll, and breaks them down by the reason printed on the list (a voter can be flagged for more than one reason). Use the map, the side panel and the sortable table below.</p>
+  <p class="about hi-only"><b>यह पेज क्या दिखाता है:</b> 2026 के विशेष गहन पुनरीक्षण (एसआईआर) में जिन मतदाताओं को नोटिस दिया गया, चुनाव आयोग की हर क्षेत्र की सूची के अनुसार। राज्य और हर क्षेत्र के लिए यह नोटिसों की गिनती करता है, उन्हें लिंग, आयु और अनुमानित धर्म के अनुसार बाँटता है, क्षेत्र की प्रारूप सूची से तुलना करता है, और सूची पर छपे कारण के अनुसार दिखाता है (एक मतदाता के एक से अधिक कारण हो सकते हैं)। नीचे नक्शा, साइड पैनल और क्रमबद्ध तालिका देखें।</p>
+  <div class="tiles" id="tiles"></div>
+  <div class="grid2">
+    <div class="card wide"><h3>Reasons <small>share of notices · Muslim and women share among each</small></h3><div id="reasons"></div></div>
+    <div class="card"><h3>Religion <small>notices vs the draft roll of the same seats · estimated from names</small></h3><div id="rmix"></div></div>
+    <div class="card"><h3>Gender <small>share of notices</small></h3><div id="gmix"></div></div>
+    <div class="card"><h3>Age <small>share of notices</small></h3><div id="amix"></div></div>
+  </div>
+  <div class="mapgrid">
+    <section id="mapwrap">
+      <div class="ctl">
+        <label for="mode">Shade by</label>
+        <select id="mode">
+          <optgroup label="How many">
+            <option value="np">Notices % of draft-roll electors</option>
+            <option value="n">Notices (count)</option>
+          </optgroup>
+          <optgroup label="Who got a notice">
+            <option value="mus">Muslim % of notices</option>
+            <option value="dM">Muslim % of notices − Muslim % of roll (points)</option>
+            <option value="ratio">Muslim over-representation (× roll share)</option>
+            <option value="fem">Women % of notices</option>
+            <option value="y">Age 18–29 % of notices</option>
+          </optgroup>
+          <optgroup label="Reason (% of notices)" id="og_r"></optgroup>
+          <optgroup label="Muslim % among notices for reason" id="og_m"></optgroup>
+        </select>
+        <select id="dist"><option value="">All districts</option></select>
+      </div>
+      <svg id="map" role="img" aria-label="Map of SIR 2026 notices by assembly constituency"></svg>
+      <div id="key"></div>
+    </section>
+    <aside id="side"><div class="card empty">Click a constituency on the map or a row in the table to see its notices.</div></aside>
+  </div>
+  <div class="ctl">
+    <input id="q" placeholder="Filter constituency / district…" style="width:240px">
+    <span class="sp" style="flex:1"></span>
+    <button id="csv">Download CSV</button>
+  </div>
+  <div id="tblwrap"><table class="big" id="tbl"></table></div>
+  <p class="note en-only">
+    <b>How this is computed.</b> Source: the SIR 2026 notice lists, one per constituency (357 of 403 available; seats without a
+    list are grey). Each row carries the voter's EPIC, name, sex, age and the reason(s) as printed. <b>Religion</b> is estimated
+    from the words of the voter's name and the relative's name with the same classifier as the SIR draft/final page; the
+    notice lists print no relative's name, so it is taken from the SIR 2026 final roll by EPIC (99.7 % of notices match).
+    A few lists in English script use the Latin-name classifier. <b>Roll share</b> = the constituency's SIR 2026 draft roll
+    (6 Jan 2026), same classifier. <b>Reasons</b> are flags: one notice can carry several, so reason shares add up to more
+    than 100 %.
+  </p>
+  <p class="note hi-only"><b>गणना कैसे की गई।</b> स्रोत: एसआईआर 2026 की नोटिस सूचियाँ, हर क्षेत्र की एक (403 में से 357 उपलब्ध; जिन क्षेत्रों की सूची नहीं है वे धूसर हैं)। धर्म का अनुमान मतदाता और संबंधी के नाम के शब्दों से लगाया गया; नोटिस सूची में संबंधी का नाम नहीं है, इसलिए वह EPIC से एसआईआर 2026 अंतिम सूची से लिया गया (99.7 % मिलान)। "सूची में हिस्सा" = क्षेत्र की एसआईआर 2026 प्रारूप सूची। एक नोटिस में कई कारण हो सकते हैं, इसलिए कारणों का जोड़ 100 % से अधिक है।</p>
+</div>
+<script src="common.js"></script>
+<script src="bands.js"></script>
+<script src="data/map.js"></script>
+<script src="data/notices.js"></script>
+<script src="data/history.js"></script>
+<script src="maptip.js"></script>
+<script>
+const M = window.MAP, N = window.NOT, byN = Object.fromEntries(M.acs.map(a => [a.n, a]));
+const RS = N.reasons; // [flag, English, as printed]
+const RSHORT = ["Not mapped", "Name mismatch", "Parent gap <15", "Parent gap >50", "Grandparent gap <40", "6+ children", "Other"];
+const RL = [["H", "Hindu", "--s1"], ["M", "Muslim", "--s6"], ["S", "Sikh", "--s7"], ["C", "Christian", "--s8"], ["U", "Unknown", "--unk"]];
+const GL = [[0, "Men", "--s1"], [1, "Women", "--s5"], [2, "Third gender", "--s4"], [3, "Not stated", "--unk"]];
+let sel = null;
+
+function derive(d) {
+  const o = { raw: d, n: d.n, dn: d.dn, dm: d.dm };
+  const gk = d.g[0] + d.g[1] + d.g[2];
+  const rk = (d.r.H || 0) + (d.r.M || 0) + (d.r.S || 0) + (d.r.C || 0);
+  o.np = d.dn ? pct(d.n, d.dn) : null;
+  o.fem = pct(d.g[1], gk); o.mus = pct(d.r.M || 0, rk);
+  o.roll = d.dn ? pct(d.dm, d.dn) : null;
+  o.dM = o.roll == null ? null : o.mus - o.roll; o.ratio = o.roll ? o.mus / o.roll : null;
+  o.y = pct(d.a[0], d.a.slice(0, 4).reduce((x, y) => x + y, 0));
+  o.multi = pct(d.multi, d.n);
+  RS.forEach(([f], i) => { const [c, m, w] = d.rs[i]; o["r_" + f] = pct(c, d.n); o["m_" + f] = c >= 30 ? pct(m, c) : null; o["w_" + f] = c >= 30 ? pct(w, c) : null; });
+  return o;
+}
+const D = {};
+{ const st = { n: 0, dn: 0, dm: 0, multi: 0, g: [0, 0, 0, 0], a: [0, 0, 0, 0, 0], r: {}, rs: RS.map(() => [0, 0, 0]) };
+  for (const k in N.ac) { const d = N.ac[k]; D[k] = derive(d);
+    st.n += d.n; st.dn += d.dn || 0; st.dm += d.dm || 0; st.multi += d.multi;
+    d.g.forEach((v, i) => st.g[i] += v); d.a.forEach((v, i) => st.a[i] += v);
+    for (const r in d.r) st.r[r] = (st.r[r] || 0) + d.r[r];
+    d.rs.forEach((x, i) => x.forEach((v, j) => st.rs[i][j] += v)); }
+  D.state = derive(st); }
+
+const compact = n => n >= 1e7 ? (n / 1e7).toFixed(2) + " cr" : n >= 1e5 ? (n / 1e5).toFixed(1) + " L" : fmt(n);
+const pp = x => x == null || !isFinite(x) ? "–" : p1(x);
+const pts = x => x == null || !isFinite(x) ? "–" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(1) + " pts";
+const rat = x => x == null || !isFinite(x) ? "–" : x.toFixed(2) + "×";
+
+// ---------- shared blocks
+function reasonTable(el, o) {
+  const d = o.raw;
+  el.innerHTML = `<div class="tscroll"><table class="cmp"><tr><th>Reason</th><th>Notices</th><th>% of notices</th><th>Muslim %</th><th>Women %</th></tr>
+    ${RS.map(([f, e, h], i) => d.rs[i][0] ? `<tr><td title="${esc(h)}">${esc(e)}<small>${esc(h)}</small></td><td>${fmt(d.rs[i][0])}</td>
+      <td>${pp(o["r_" + f])}</td><td class="${o["m_" + f] != null && o.roll != null && o["m_" + f] > 1.5 * o.roll ? "hi" : ""}"
+        data-tip="<b>${esc(e)}</b>${fmt(d.rs[i][1])} Muslim of ${fmt(d.rs[i][0])} (roll share ${pp(o.roll)})">${pp(o["m_" + f])}</td>
+      <td>${pp(o["w_" + f])}</td></tr>` : "").join("")}
+    <tr><td>Two or more reasons</td><td>${fmt(d.multi)}</td><td>${pp(o.multi)}</td><td></td><td></td></tr></table></div>
+    <p class="muted" style="font-size:11.5px;margin:6px 0 0">Red: Muslim share among that reason is over 1.5× the Muslim share of the draft roll.</p>`;
+}
+function relTable(el, o) {
+  const d = o.raw, rk = RL.slice(0, 4).reduce((s, [k]) => s + (d.r[k] || 0), 0);
+  el.innerHTML = `<div class="tscroll"><table class="cmp"><tr><th></th><th>Notices</th><th>% of notices</th><th>Draft roll %</th></tr>
+    ${RL.slice(0, 4).map(([k, l, c]) => `<tr><td class="sw"><i style="background:var(${c})"></i>${l}</td><td>${fmt(d.r[k] || 0)}</td>
+      <td>${pp(pct(d.r[k] || 0, rk))}</td><td>${k === "M" ? pp(o.roll) : ""}</td></tr>`).join("")}
+    <tr><td>Muslim over-representation</td><td></td><td colspan="2">${rat(o.ratio)} <span class="muted">(${pts(o.dM)})</span></td></tr>
+    <tr><td class="muted">Name not classified</td><td class="muted">${fmt(d.r.U || 0)}</td><td></td><td></td></tr></table></div>`;
+}
+function blocks(o, ids) {
+  reasonTable(document.getElementById(ids[0]), o);
+  relTable(document.getElementById(ids[1]), o);
+  const d = o.raw;
+  stacked(document.getElementById(ids[2]), GL.map(([i, l, c]) => [i, l, c, d.g[i]]), d.n);
+  if (ids[3]) hbars(document.getElementById(ids[3]), AGE.map((l, i) => [l, d.a[i], `--seq-${3 + i}`]), d.a.slice(0, 4).reduce((x, y) => x + y, 0));
+}
+
+// ---------- statewide
+function statewide() {
+  const s = D.state;
+  document.getElementById("tiles").innerHTML = [
+    [fmt(s.n), "Notices served"], [pp(s.np), "of draft-roll electors (same seats)"],
+    [pp(s.fem), "Women among notices"], [pp(s.mus), `Muslims among notices (roll ${pp(s.roll)})`],
+    [pp(s["r_unmapped"]), "Not mapped with last SIR"], [pp(s["r_name_mismatch"]), "Name mismatch"],
+    [pp(s["m_six_or_more_children"]), "Muslims among '6+ children'"], [pp(s.multi), "Two or more reasons"]]
+    .map(([b, t]) => `<div class="tile"><b>${b}</b><span>${t}</span></div>`).join("");
+  blocks(s, ["reasons", "rmix", "gmix", "amix"]);
+}
+
+// ---------- map
+const svg = document.getElementById("map"), NS = "http://www.w3.org/2000/svg";
+svg.setAttribute("viewBox", `0 0 ${M.w} ${M.h}`);
+svg.style.setProperty("--ar", M.w / M.h);
+const g = document.createElementNS(NS, "g"); svg.appendChild(g);
+const paths = {};
+M.acs.forEach(a => { const p = document.createElementNS(NS, "path"); p.setAttribute("d", a.d); p.setAttribute("class", "ac"); p.dataset.n = a.n; g.appendChild(p); paths[a.n] = p; });
+const dp = document.createElementNS(NS, "path"); dp.setAttribute("d", M.dist); dp.setAttribute("class", "dist"); g.appendChild(dp);
+const modeSel = document.getElementById("mode"), distSel = document.getElementById("dist");
+RS.forEach(([f, e]) => { if (f === "other_reason") return;
+  document.getElementById("og_r").appendChild(new Option(e, "r_" + f));
+  document.getElementById("og_m").appendChild(new Option(e, "m_" + f)); });
+[...new Set(M.acs.map(a => a.dist))].sort().forEach(d => distSel.add(new Option(d, d)));
+const SEQ = [1, 2, 3, 4, 5, 6, 7].map(i => `--seq-${i}`);
+const val = (n, m) => D[n] ? D[n][m] : null;
+const fmtV = (m, v) => m === "n" ? fmt(v) : m === "dM" ? pts(v) : m === "ratio" ? rat(v) : pp(v);
+const short = v => Math.abs(v) >= 1e5 ? (v / 1e5).toFixed(1) + "L" : Math.abs(v) >= 1e3 ? Math.round(v / 1e3) + "k" : Math.abs(v) < 10 ? v.toFixed(1) : Math.round(v);
+function paint() {
+  const m = modeSel.value, dist = distSel.value;
+  M.acs.forEach(a => paths[a.n].classList.toggle("dim", !!dist && a.dist !== dist));
+  const vals = M.acs.map(a => val(a.n, m)).filter(v => v != null && isFinite(v)).sort((x, y) => x - y);
+  const br = [1, 2, 3, 4, 5, 6].map(i => vals[Math.floor(vals.length * i / 7)]);
+  const cls = v => br.filter(b => v >= b).length;
+  M.acs.forEach(a => { const v = val(a.n, m); paths[a.n].style.fill = v == null || !isFinite(v) ? "var(--surface-2)" : `var(${SEQ[cls(v)]})`; });
+  document.getElementById("key").innerHTML = `<b>${esc(modeSel.selectedOptions[0].text)}</b> <span class="muted">· 7 equal-count groups</span>
+    <div class="ramp">${SEQ.map(s => `<i style="background:var(${s})"></i>`).join("")}</div>
+    <div class="ends">${[vals[0], ...br].map(v => `<span>${short(v)}</span>`).join("")}</div>
+    <div class="na"><i></i>No notice list</div>`;
+}
+modeSel.onchange = () => { paint(); renderTable(); };
+distSel.onchange = () => { MT.district(svg, g, paths, distSel.value); paint(); renderTable(); };
+svg.addEventListener("mousemove", e => {
+  const p = e.target.closest("path.ac"); if (!p) return hideTip();
+  const a = byN[p.dataset.n], d = D[a.n], m = modeSel.value, deep = !!distSel.value;
+  const tr = (k, v) => `<div class="tr"><span>${k}</span><span>${v}</span></div>`;
+  let x = !d ? tr(L("Notices", "नोटिस"), L("no notice list", "नोटिस सूची नहीं")) :
+    tr(esc(modeSel.selectedOptions[0].text), `<b style="display:inline">${fmtV(m, d[m])}</b>`)
+    + tr(L("Notices", "नोटिस"), `${fmt(d.n)} (${pp(d.np)} ${L("of electors", "मतदाताओं का")})`)
+    + tr(L("Muslim", "मुस्लिम"), `${pp(d.mus)} · ${L("roll", "सूची")} ${pp(d.roll)}`);
+  if (d && deep) {
+    x += tr(L("Women", "महिलाएं"), pp(d.fem));
+    const top = RS.map(([f], i) => [RSHORT[i], d["r_" + f]]).filter(r => r[1]).sort((u, v) => v[1] - u[1]).slice(0, 3);
+    x += tr(L("Top reasons", "मुख्य कारण"), top.map(([l, v]) => `${l} ${pp(v)}`).join(" · "));
+  }
+  showTip(MT.tip(a, deep, x, { sirRow: false }), e.clientX, e.clientY);
+});
+svg.addEventListener("mouseleave", hideTip);
+svg.addEventListener("click", e => { const p = e.target.closest("path.ac"); if (p) select(+p.dataset.n, true); });
+
+// ---------- side panel
+function select(n, scroll) {
+  if (sel) paths[sel].classList.remove("sel");
+  sel = n; paths[n].classList.add("sel"); g.appendChild(paths[n]); g.appendChild(dp); MT.raise(g);
+  history.replaceState(null, "", "#ac=" + n); bandsAC(n);
+  const a = byN[n], d = D[n];
+  const head = `<div class="card"><p class="acname">${n} · ${esc(a.name)}</p>
+      <div class="kv"><span>District</span><span>${esc(a.dist)}</span>
+      ${d ? `<span>Notices</span><span>${fmt(d.n)}</span><span>Draft-roll electors</span><span>${fmt(d.dn)}</span>
+      <span>Notices % of electors</span><span>${pp(d.np)}</span>
+      <span>Women among notices</span><span>${pp(d.fem)}</span>
+      <span>Muslims among notices</span><span>${pp(d.mus)} (roll ${pp(d.roll)}, ${rat(d.ratio)})</span>` :
+      `<span>Notices</span><span>No notice list for this constituency</span>`}
+      <span>Assembly 2022</span><span>${partyBadge(a.ae2022.party)} ${esc(a.ae2022.winner || "")}</span>
+      <span>LS 2024 lead</span><span>${partyBadge(a.ls2024.leader)}</span></div></div>`;
+  document.getElementById("side").innerHTML = head + (d ? `
+    <div class="card"><h3>Reasons</h3><div id="pr"></div></div>
+    <div class="card"><h3>Religion <small>estimated</small></h3><div id="pm"></div></div>
+    <div class="card"><h3>Gender</h3><div id="pg"></div></div>
+    <div class="card"><h3>Age</h3><div id="pa"></div></div>` : "") +
+    `<a href="sir.html#ac=${n}">SIR draft → final for this seat →</a><a href="ac.html?ac=${n}">Booth-level page (2027 roll) →</a>`;
+  if (d) blocks(d, ["pr", "pm", "pg", "pa"]);
+  document.querySelectorAll("#tbl tr.sel").forEach(r => r.classList.remove("sel"));
+  const row = document.querySelector(`#tbl tr[data-n="${n}"]`);
+  if (row) { row.classList.add("sel"); if (scroll) { const w = document.getElementById("tblwrap"); w.scrollTop = row.offsetTop - w.clientHeight / 2; } }
+}
+
+// ---------- table
+const COLS = [
+  ["n_", "AC", r => r.ac, "l"], ["name", "Constituency", r => r.name, "l"], ["dist", "District", r => r.dist, "l"],
+  ["n", "Notices", r => r.d.n], ["dn", "Electors (draft)", r => r.d.dn], ["np", "Notices %", r => r.d.np],
+  ["fem", "Women %", r => r.d.fem], ["mus", "Muslim %", r => r.d.mus], ["roll", "Muslim % roll", r => r.d.roll],
+  ["ratio", "Muslim ×", r => r.d.ratio],
+  ...RS.filter(([f]) => f !== "other_reason").map(([f], i) => ["r_" + f, RSHORT[i] + " %", r => r.d["r_" + f]]),
+  ["m_six_or_more_children", "Muslim % of 6+ children", r => r.d.m_six_or_more_children],
+  ["multi", "2+ reasons %", r => r.d.multi],
+  ["ae", "AE 2022", r => r.ae, "l"], ["ls", "LS 2024", r => r.ls, "l"]];
+let sortK = "np", sortDir = -1;
+function rows() {
+  const q = document.getElementById("q").value.trim().toLowerCase(), dist = distSel.value;
+  return M.acs.filter(a => D[a.n] && (!dist || a.dist === dist) && (!q || `${a.n} ${a.name} ${a.dist}`.toLowerCase().includes(q)))
+    .map(a => ({ ac: a.n, name: a.name, dist: a.dist, ae: a.ae2022.party, ls: a.ls2024.leader, d: D[a.n] }));
+}
+function cell(k, r) {
+  const d = r.d;
+  switch (k) {
+    case "n_": return r.ac; case "name": return `<a href="ac.html?ac=${r.ac}">${esc(r.name)}</a>`; case "dist": return esc(r.dist);
+    case "n": case "dn": return fmt(d[k]);
+    case "ratio": return rat(d.ratio);
+    case "ae": return partyBadge(r.ae); case "ls": return partyBadge(r.ls);
+    default: return pp(d[k]);
+  }
+}
+function renderTable() {
+  const col = COLS.find(c => c[0] === sortK);
+  const rs = rows().sort((a, b) => { const x = col[2](a), y = col[2](b);
+    if (x == null) return 1; if (y == null) return -1;
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * sortDir; });
+  document.getElementById("tbl").innerHTML = `<thead><tr>${COLS.map(([k, l, , al]) =>
+    `<th data-k="${k}" class="${al || ""} ${k === sortK ? (sortDir > 0 ? "asc" : "desc") : ""}">${l}</th>`).join("")}</tr></thead>
+    <tbody>${rs.map(r => `<tr data-n="${r.ac}" class="${r.ac === sel ? "sel" : ""}">${COLS.map(([k, , , al]) =>
+      `<td class="${al || ""} ${k === "ratio" && r.d.ratio > 1.25 ? "hi" : ""}">${cell(k, r)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+}
+document.getElementById("tbl").addEventListener("click", e => {
+  const th = e.target.closest("th");
+  if (th) { const k = th.dataset.k; if (k === sortK) sortDir = -sortDir; else { sortK = k; sortDir = ["n_", "name", "dist", "ae", "ls"].includes(k) ? 1 : -1; } renderTable(); return; }
+  const tr = e.target.closest("tr[data-n]"); if (tr && !e.target.closest("a")) select(+tr.dataset.n, false);
+});
+document.getElementById("q").oninput = renderTable;
+document.getElementById("csv").onclick = () => {
+  const r2 = x => x == null || !isFinite(x) ? "" : Math.round(x * 100) / 100;
+  const hdr = ["AC", "Constituency", "District", "Notices", "Draft-roll electors", "Notices %", "Men", "Women", "Third gender",
+    "Hindu", "Muslim", "Sikh", "Christian", "Religion unknown", "Muslim % of notices", "Muslim % of roll",
+    ...RS.map(r => r[1]), ...RS.map(r => "Muslim: " + r[1]), ...RS.map(r => "Women: " + r[1]), "Two or more reasons", "AE 2022", "LS 2024"];
+  const lines = rows().map(r => { const d = r.d, x = d.raw; return [r.ac, r.name, r.dist, x.n, x.dn, r2(d.np), x.g[0], x.g[1], x.g[2],
+    x.r.H || 0, x.r.M || 0, x.r.S || 0, x.r.C || 0, x.r.U || 0, r2(d.mus), r2(d.roll),
+    ...x.rs.map(v => v[0]), ...x.rs.map(v => v[1]), ...x.rs.map(v => v[2]), x.multi, r.ae, r.ls]; });
+  const csv = [hdr, ...lines].map(l => l.map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
+  a.download = "up_sir2026_notices.csv"; a.click();
+};
+bands(document.getElementById("bands"), "notice");
+themeToggle(document.getElementById("theme"));
+addEventListener("themechange", () => sel && select(sel));
+statewide(); paint(); renderTable();
+{ const h = +(location.hash.match(/ac=(\d+)/) || [])[1]; if (byN[h]) select(h, true); }
+</script>
+</body>
+</html>
